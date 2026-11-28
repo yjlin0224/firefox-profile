@@ -1,4 +1,4 @@
-# FirefoxProfile
+# firefox-profile
 
 Firefox Developer Edition 的介面自訂：`userChrome.css`（瀏覽器介面）、`userContent.css`（新分頁、about: 頁面、DevTools、檢視原始碼）、`user.js`（偏好設定），以及 Firefox 安裝資料夾的 autoconfig（`install/`，替 CSS 加上它需要、卻加不了的屬性）。
 
@@ -77,6 +77,6 @@ Firefox 更新到新的主要版本後：
 ## 安全提醒
 
 - 即時重新載入需要 `devtools.debugger.prompt-connection = false`，否則每次連線都要在 Firefox 裡按允許。關掉它時，任何本機程式都能在 Browser Toolbox 開著時控制瀏覽器：用完請改回 `true` 並關閉 Browser Toolbox。`user.js` 把它固定為 `true`，忘了改回來的話，重新啟動 Firefox 也會恢復；反過來說，工作途中重新啟動後要再關一次。
-- `install/firefox.cfg` 每次啟動都以 Firefox 的最高權限、在沙盒外執行，能做任何事（讀 cookie、已儲存的密碼、所有分頁）。所以它只寫在這個檔案裡、不讀取也不執行任何其他檔案：profile 和這個 repo 是一般權限就能寫的地方，讓它載入那裡的檔案，等於讓任何程式都能取得整個瀏覽器；它本身在安裝資料夾裡，要系統管理員權限才能改。修改時維持這個原則，內容保持短到能逐行看懂。不想要它做的事時，在 about:config 把 `firefoxprofile.transparent_about_pages` 設成 `false`（about: 頁面的透明），或 `task autoconfig:remove`（全部）。
+- `install/firefox.cfg` 每次啟動都以 Firefox 的最高權限、在沙盒外執行，能做任何事（讀 cookie、已儲存的密碼、所有分頁）。所以它只寫在這個檔案裡、不讀取也不執行任何其他檔案：profile 和這個 repo 是一般權限就能寫的地方，讓它載入那裡的檔案，等於讓任何程式都能取得整個瀏覽器；它本身在安裝資料夾裡，要系統管理員權限才能改。修改時維持這個原則，內容保持短到能逐行看懂。不想要它做的事時，在 about:config 把 `firefox-profile.transparent-about-pages` 設成 `false`（about: 頁面的透明），或 `task autoconfig:remove`（全部）。
 - Firefox 更新後如果版面跑掉，先看兩個 CSS 檔開頭的說明，用 `scripts/` 的量測工具對照設計規格。
 
