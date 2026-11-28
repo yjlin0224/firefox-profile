@@ -1510,6 +1510,24 @@ panel[type="arrow"] {
   outline: none !important;
 }
 
+/* Window dialogs, such as the warning before closing many tabs, sit 4px below the page's top
+   edge too, level with the tab dialogs. The rule above also matches them, but they're placed
+   from the window's top edge rather than the page's, so 4px alone put them over the URL bar.
+   Firefox stores the page's top edge in --chrome-offset when it opens one. Firefox's limits are
+   kept: never closer than 3px to the window's top edge, and moved up over the toolbar when the
+   window is too short for the dialog.
+   Firefox: tabbrowser/content-area.css (`#window-modal-dialog > .dialogOverlay >
+   .dialogBox:not(.spotlightBox) { margin-top: clamp(3px, var(--chrome-offset, 20px) - 5px,
+   calc(100vh - var(--subdialog-inner-height) - 5px)) }`), browser.js (gDialogBox._open sets
+   --chrome-offset). */
+#window-modal-dialog > .dialogOverlay > .dialogBox:not(.spotlightBox) {
+  margin-top: clamp(
+    3px,
+    var(--chrome-offset, 20px) + 4px,
+    calc(100vh - var(--subdialog-inner-height) - 5px)
+  ) !important;
+}
+
 /* Tab dialogs are frosted: Firefox's background at 60% over a 16px blur of the dimmed page.
    That's as dark as the Menu color over the context menus' acrylic, and the same as the
    Screenshots buttons in userContent.css; at 80%, as on the new tab's cards, the blur hardly
