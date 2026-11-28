@@ -1,5 +1,5 @@
-// Minimal Firefox Remote Debugging Protocol (RDP) client, talking to the Browser Toolbox's
-// server, and a finder for that server's port.
+// A minimal client for Firefox's Remote Debugging Protocol (RDP), which talks to the Browser
+// Toolbox's server, and a function that finds that server's port.
 import net from 'node:net'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -20,7 +20,8 @@ export class Rdp {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.close()
-        // Without a greeting the toolbox is usually waiting for its "allow connection?" prompt
+        // When there's no greeting, the toolbox is usually waiting for its "allow connection?"
+        // prompt.
         reject(
           new Error(
             `no answer from 127.0.0.1:${port} within ${timeout}ms (is the Browser Toolbox asking to allow the connection? devtools.debugger.prompt-connection)`,
@@ -70,14 +71,16 @@ export class Rdp {
     return p
   }
 
-  // The console actor to evaluate in: the parent process (default), a content process by
-  // its OS pid (chrome privileges), or a tab whose URL contains `tab` (page privileges).
+  // The console actor to evaluate code in: the parent process (the default), a content process
+  // given by its OS pid (with chrome privileges), or a tab whose URL contains `tab` (with page
+  // privileges).
   async consoleActor({ pid = 0, tab = null } = {}) {
     if (tab) {
       const { tabs } = await this.request({ to: 'root', type: 'listTabs' })
       const matches = tabs.filter((t) => (t.url || '').includes(tab))
       const found = matches.find((t) => t.selected) || matches[0]
-      // Only a count: the open tabs' URLs are private and this ends up in terminals and logs
+      // Only a count, because the open tabs' URLs are private and this message ends up in
+      // terminals and logs.
       if (!found) throw new Error(`no tab matching "${tab}" among ${tabs.length} open tabs`)
       if (matches.length > 1)
         console.error(
@@ -144,10 +147,10 @@ function firefoxListeningPorts() {
   return ports
 }
 
-// The Browser Toolbox server of the Firefox running `profileDir`: FIREFOX_RDP_PORT (or
-// `portOverride`) when set, otherwise found among Firefox's listening ports by connecting and
-// asking each for its profile folder. Returns null when there's none (Firefox closed, or the
-// toolbox not open).
+// The Browser Toolbox server of the Firefox that runs `profileDir`. It's FIREFOX_RDP_PORT (or
+// `portOverride`) when that's set; otherwise the function connects to each port that Firefox
+// listens on and asks it for its profile folder. Returns null when there's no server, because
+// Firefox is closed or the toolbox isn't open.
 export async function findRdpPort(profileDir, { portOverride = '', quiet = false } = {}) {
   const given = String(portOverride || env('FIREFOX_RDP_PORT'))
   const candidates = given ? [Number(given)] : firefoxListeningPorts()

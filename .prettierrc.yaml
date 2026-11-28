@@ -24,7 +24,7 @@ endOfLine: lf
 embeddedLanguageFormatting: auto
 singleAttributePerLine: true
 overrides:
-  # The autoconfig script is JavaScript; Firefox only needs the file name it's given
+  # The autoconfig script is JavaScript; Firefox only needs the file name that it's given.
   - files: '*.cfg'
     options:
       parser: babel

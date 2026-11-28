@@ -1,9 +1,9 @@
 // Downloads the third-party mods listed in scripts/mods.json into profile/chrome/UserChromes/,
-// each at the latest upstream commit that touched its file, and records that commit in
-// mods.json. A copy edited here since its recorded commit is left alone unless --force.
-// Doesn't deploy: review the changes (git diff profile/chrome/UserChromes) first, since
-// userChrome.css extends these files and may need adjusting. `task mods:check` shows what
-// would change, without changing anything.
+// each at the latest upstream commit that changed its file, and records that commit in
+// mods.json. A copy that was edited here since its recorded commit is left alone unless --force
+// is given. The script doesn't deploy: review the changes first (git diff
+// profile/chrome/UserChromes), because userChrome.css extends these files and may need
+// adjusting. `task mods:check` shows what would change without changing anything.
 // Usage: node scripts/mods-update.mjs [--force]
 import fs from 'node:fs'
 import path from 'node:path'

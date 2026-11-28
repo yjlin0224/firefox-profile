@@ -1,11 +1,13 @@
-// Makes the Firefox profile match the repo's profile/ folder, which mirrors its layout:
-// - a file there (user.js) is copied to the profile folder;
-// - a folder there (chrome/) is mirrored: files the repo doesn't have are deleted from it.
-// Everything else in the profile folder (prefs.js, Firefox's own data) is never touched.
+// Makes the Firefox profile match the repo's profile/ folder, which mirrors the profile's
+// layout:
+// - A file in profile/ (user.js) is copied to the profile folder.
+// - A folder in profile/ (chrome/) is mirrored: files that the repo doesn't have are deleted
+//   from the profile's copy.
+// Nothing else in the profile folder is ever touched, such as prefs.js or Firefox's own data.
 // Files with the same content are left alone.
-// Only DEPLOYABLE entries may be in profile/: anything else (e.g. a prefs.js, logins.json or
-// key4.db copied in by mistake) would overwrite the profile's own file and, unless
-// .gitignore catches it, be committed with its private data. Deploy refuses instead.
+// Only DEPLOYABLE entries may be in profile/. Anything else, such as a prefs.js, logins.json or
+// key4.db copied in by mistake, would overwrite the profile's own file and, unless .gitignore
+// catches it, be committed with its private data, so deploy refuses to run.
 import fs from 'node:fs'
 import path from 'node:path'
 import { repoProfileDir } from './config.mjs'
@@ -24,8 +26,8 @@ export const DEPLOYABLE = { 'user.js': 'file', 'chrome': 'folder' }
 
 const sameContent = (a, b) => fs.existsSync(b) && fs.readFileSync(a).equals(fs.readFileSync(b))
 
-// Returns { added, changed, removed } (paths relative to the profile folder, e.g.
-// chrome/userChrome.css, user.js). With dryRun, only reports what would happen.
+// Returns { added, changed, removed }, as paths relative to the profile folder (for example,
+// chrome/userChrome.css and user.js). With dryRun, it only reports what would happen.
 export function syncProfile(prof, { dryRun = false } = {}) {
   const result = { added: [], changed: [], removed: [] }
 

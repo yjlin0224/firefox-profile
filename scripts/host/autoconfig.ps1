@@ -1,9 +1,9 @@
-# Writes the autoconfig into the Firefox install folder, or removes it. Run elevated by
-# scripts/autoconfig.mjs (task autoconfig:install / autoconfig:remove), which passes this
-# script's text from the repo's last commit inline, not this file: anything running as the user
-# can write the repo. The files come in -Payload, written from that commit too; it's read once
-# and used only if its bytes hash to -PayloadHash, so nothing changed after the check gets in.
-# The window is hidden: errors go to -Log.
+# Writes the autoconfig into the Firefox install folder, or removes it. scripts/autoconfig.mjs
+# runs it elevated (task autoconfig:install, autoconfig:remove) and passes this script's text
+# inline from the repo's last commit rather than running this file, because anything running as
+# the user can write to the repo. The files come in -Payload, also written from that commit. The
+# payload is read once and used only if its bytes hash to -PayloadHash, so nothing that changed
+# after the check gets in. The window is hidden, so errors go to -Log.
 param(
   [ValidateSet('install', 'remove')][string]$Action,
   [string]$Target,
@@ -20,7 +20,7 @@ try {
   $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLower()
   if ($hash -ne $PayloadHash) { throw "The payload changed after the check (sha256 $hash)" }
   foreach ($f in ([Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json)) {
-    # Only paths inside the install folder
+    # Accepts only paths inside the install folder.
     if ([IO.Path]::IsPathRooted($f.path) -or $f.path -match '(^|[\\/])\.\.([\\/]|$)') { throw "Bad path: $($f.path)" }
     $dst = Join-Path $Target $f.path
     if ($Action -eq 'install') {

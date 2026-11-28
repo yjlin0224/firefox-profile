@@ -1,10 +1,12 @@
-// Shows the new tab's saved wallpapers. Their files have no extension, so they're copied (with
-// the right one, from their first bytes) to scripts/out/wallpapers/<number>-<position>.<ext>
-// and opened from there; the profile's files are only read, so Firefox may be running.
+// Shows the new tab's saved wallpapers. Their files have no extension, so the script copies them
+// to scripts/out/wallpapers/<number>-<position>.<ext>, with the extension that their first
+// bytes call for, and opens them from there. It only reads the profile's files, so Firefox may
+// be running.
 //
 // Usage: node scripts/wallpaper-open.mjs [number]
-//   with a number: opens that image in the default viewer
-//   without: copies them all and opens the folder (thumbnails show which number is which)
+//   With a number, it opens that image in the default viewer.
+//   Without one, it copies them all and opens the folder, where the thumbnails show which number
+//   is which.
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
@@ -25,7 +27,7 @@ if (!chosen.length) {
   process.exit(4)
 }
 
-// Start clean, so the folder only has the library's current pictures and names
+// Starts with an empty folder, so that it holds only the library's current pictures and names.
 fs.rmSync(dir, { recursive: true, force: true })
 fs.mkdirSync(dir, { recursive: true })
 const copies = chosen.map((w) => {

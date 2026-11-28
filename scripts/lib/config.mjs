@@ -1,5 +1,5 @@
-// Paths and settings shared by the scripts: the repo's files, the profile they deploy to
-// (from .env), and where measurements write their output.
+// Paths and settings that the scripts share: the repo's files, the profile that they deploy to
+// (from .env), and the folder where measurements write their output.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,15 +9,15 @@ export const repoDir = path.resolve(path.dirname(fileURLToPath(import.meta.url))
 export const scriptsDir = path.join(repoDir, 'scripts')
 export const browserScriptsDir = path.join(scriptsDir, 'browser')
 export const outDir = path.join(scriptsDir, 'out')
-// What gets deployed: profile/ mirrors the Firefox profile folder (chrome/, user.js)
+// What gets deployed: profile/ mirrors the Firefox profile folder (chrome/ and user.js).
 export const repoProfileDir = path.join(repoDir, 'profile')
 export const repoChromeDir = path.join(repoProfileDir, 'chrome')
 export const repoUserJs = path.join(repoProfileDir, 'user.js')
-// What `task autoconfig:install` copies: install/ mirrors the Firefox install folder
+// What `task autoconfig:install` copies: install/ mirrors the Firefox install folder.
 export const repoInstallDir = path.join(repoDir, 'install')
 
-// .env: KEY=value lines, # comments. Real environment variables win, so a task or shell can
-// override a value for one run.
+// .env has KEY=value lines and # comments. Real environment variables win over it, so a task or
+// a shell can override a value for one run.
 function readDotEnv() {
   const file = path.join(repoDir, '.env')
   const values = {}
@@ -53,7 +53,7 @@ export function profile() {
     process.exit(2)
   }
   const dir = path.join(env('FIREFOX_PROFILES_DIR') || defaultProfilesDir(), name)
-  // A profile folder always has these; refuse to write anywhere else.
+  // A profile folder always has these files; the script refuses to write anywhere else.
   if (!fs.existsSync(path.join(dir, 'prefs.js')) && !fs.existsSync(path.join(dir, 'times.json'))) {
     console.error(`Not a Firefox profile folder: ${dir}`)
     process.exit(2)
@@ -61,8 +61,8 @@ export function profile() {
   return { name, dir, chromeDir: path.join(dir, 'chrome'), userJs: path.join(dir, 'user.js') }
 }
 
-// The Firefox install folder (FIREFOX_INSTALL_DIR, else Developer Edition's default on
-// Windows). Exits with a hint when there's no Firefox there.
+// The Firefox install folder: FIREFOX_INSTALL_DIR, or else Developer Edition's default folder
+// on Windows. Exits with a hint when there's no Firefox there.
 export function installDir() {
   const dir =
     env('FIREFOX_INSTALL_DIR') ||

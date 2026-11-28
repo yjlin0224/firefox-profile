@@ -1,21 +1,22 @@
-// Lists the new tab's saved wallpapers, or sets one's position. Firefox keeps the position in
-// the wallpaper's file name (see lib/wallpapers.mjs) and copies it into the pref
+// Lists the new tab's saved wallpapers, or sets the position of one of them. Firefox keeps the
+// position in the wallpaper's file name (see lib/wallpapers.mjs) and copies it into the pref
 // newtabWallpapers.customWallpaper.position whenever that wallpaper is applied and at every
-// startup, so changing that pref alone doesn't last. This renames the file (and updates the
-// uuid pref in prefs.js when it's the applied one). Uploads are always named "center".
+// startup, so a change to the pref alone doesn't last. This script renames the file instead,
+// and updates the uuid pref in prefs.js when the file is the applied wallpaper. Uploads are
+// always named "center".
 // Firefox: newtab's lib/Wallpapers/WallpaperFeed.sys.mjs (broadcastAppliedWallpaper(),
 // #applySavedWallpaper()).
 //
-// Usage: node scripts/wallpaper-position.mjs                       list (read-only)
-//        node scripts/wallpaper-position.mjs <position> [number]  rename (Firefox closed):
-//          the wallpaper with that number, or the applied one
+// Usage: node scripts/wallpaper-position.mjs                       lists them, changing nothing
+//        node scripts/wallpaper-position.mjs <position> [number]  renames the wallpaper with
+//          that number, or the applied one; Firefox must be closed
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { outDir, profile } from './lib/config.mjs'
 import { POSITIONS, UUID_PREF, readLibrary, uuidPrefLine } from './lib/wallpapers.mjs'
 
-const EXTRA_FILES = ['', '.txt', '.thumb'] // the image, its details, an old thumbnail
+const EXTRA_FILES = ['', '.txt', '.thumb'] // The image, its details and an old thumbnail
 
 const [position, numberArg] = process.argv.slice(2)
 const prof = profile()
@@ -54,7 +55,7 @@ if (target.position === position) {
   process.exit(0)
 }
 
-// Firefox keeps the library's file names in memory and rewrites prefs.js on exit
+// Firefox keeps the library's file names in memory and writes prefs.js again on exit.
 if (process.platform === 'win32') {
   const running = execFileSync('tasklist', ['/FI', 'IMAGENAME eq firefox.exe', '/NH'], {
     encoding: 'utf8',
@@ -69,7 +70,7 @@ const renamed = `${target.prefix}${position}-${target.number}${target.uuid}`
 const isApplied = target.name === applied
 
 if (isApplied) {
-  // Keep the old prefs.js, in case anything goes wrong
+  // Keeps the old prefs.js in case anything goes wrong.
   const backup = path.join(outDir, 'backups', new Date().toISOString().replace(/[:.]/g, '-'))
   fs.mkdirSync(backup, { recursive: true })
   fs.copyFileSync(prefsFile, path.join(backup, 'prefs.js'))

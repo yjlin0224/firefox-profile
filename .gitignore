@@ -1,24 +1,24 @@
-# Local settings: which profile to deploy to (see .env.template), and any variants of it
+# Local settings: which profile to deploy to (see .env.template), and any variants of the file
 .env
 .env.*
 !.env.template
 
-# profile/ mirrors the Firefox profile folder, but only these belong in it (deploy refuses
-# anything else): a prefs.js, logins.json, key4.db or cookies.sqlite copied in by mistake
-# holds private data
+# profile/ mirrors the Firefox profile folder, but only these entries belong in it, and deploy
+# refuses anything else. A prefs.js, logins.json, key4.db or cookies.sqlite copied in by mistake
+# holds private data.
 profile/*
 !profile/chrome/
 !profile/user.js
 
-# Measurement output: screenshots, rulers, logs
+# Measurement output: screenshots, rulers and logs
 scripts/out/
 
-# This Firefox's current settings (personal values: download folder, DoH, chatbot URL…);
-# the defaults file next to it is committed
+# This Firefox's current settings, which hold personal values (the download folder, DoH, the
+# chatbot URL and others). The defaults file next to it is committed.
 reference/about-preferences.current.js
 
-# Images: the repo has none; screenshots belong in scripts/out/, but `task capture` writes
-# wherever it's told
+# Images: the repo has none. Screenshots belong in scripts/out/, but `task capture` writes
+# wherever it's told to.
 *.png
 *.jpg
 *.jpeg

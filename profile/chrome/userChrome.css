@@ -1,64 +1,73 @@
 /*
  * TUNED FOR
- *   Firefox 159 Developer Edition (Oct 2026), Windows 11 (Mica + native theme, 200% scaling),
- *   browser.nova.enabled, sidebar.revamp, sidebar.verticalTabs, sidebar.visibility =
- *   always-show or expand-on-hover, sidebar on the left; install/'s autoconfig installed.
+ *   Firefox 159 Developer Edition (Oct 2026) on Windows 11, with Mica, the native theme and 200%
+ *   scaling. The prefs browser.nova.enabled, sidebar.revamp and sidebar.verticalTabs are on,
+ *   sidebar.visibility is always-show or expand-on-hover, the sidebar is on the left, and the
+ *   autoconfig in install/ is installed.
  *
- * DESIGN SPEC: what "correct" looks like (scripts/browser/ measures all of it)
+ * DESIGN SPEC
+ *   The browser should look as described below. The scripts in scripts/browser/ measure all of it.
  *   - Grid: toolbar buttons, tabs, pinned tabs, group rows and sidebar buttons all have 32px
- *     backgrounds, 4px apart and 4px from edges. A clickable area reaches 2px past its
- *     background (tabs also reach the sidebar edge sideways), so neighbours split each gap.
- *   - Toolbar: menu button first; icons at x = 4, 40, ... 220; urlbar starts at x = 256.
- *   - Sidebar: 256px expanded (7 * 32 + 8 * 4), 40px collapsed (32 + 2 * 4).
- *     Pinned tabs: 32px circles, 7 per row right under the 7 toolbar icons; the first row's
- *     top = the page area's top (4px below the toolbar icons).
- *     Bottom buttons: a row of 7 (expanded) / a column (collapsed), 4px apart.
- *     Dividers: 1px var(--tabstrip-inner-border), 4px from what they separate; none between
- *     pinned and regular tabs when expanded.
- *   - Page: no border; glow 0 0 2px 2px var(--chrome-content-separator-color). Split view:
- *     4px gap, right and bottom; 0 at the top and on the sidebar side; the focused page
- *     glows in var(--focus-outline-color).
- *   - Native theme on, yet the selected tab keeps nova's 1px violet-to-orange gradient border
- *     (--tab-border-color-accent), as it has with the native theme off, and so does the open
- *     Firefox View button (selected-tab-border.css). It turns: the gradient runs evenly along
- *     the ring (each frame within 2px of an even run), its pure violet stretch passing any
- *     point in the same time on a pinned tab's circle and on a long tab (within 1ms measured;
- *     --custom-ring-violet-time); still with reduced motion. At rest it matches Firefox's
- *     gradient: every ring pixel within 4 (of 255, RGB distance).
- *   - Sidebar panel: no border, its text color at 7% over the window's Mica (as an unselected
- *     pinned tab), nothing inside it painting over that (extensions' and the AI chatbot's bars).
- *     The find bar the same, while it shows and until it has slid away.
- *   - Menus and panels (bookmarks menu, downloads, history, app menu...): the system's acrylic
- *     under the Menu color, as context menus; no fade-in. The app menu's left edge stays where
- *     it was with Firefox's own panels.
- *   - Library window (with install/'s autoconfig, which gives it windowsmica): the window's Mica
- *     through its toolbar and folder list, the main area tinted like the sidebar panel. Page
- *     Info the same: its row of tabs over the Mica, its panels tinted. Its tabs 32px pills
- *     (16px line icon + label, centered) of equal widths, 8px apart and from the edges; its
- *     buttons as moz-button.
- *   - Identical in every UI density, both sidebar modes, private windows, windowed or maximized.
+ *     backgrounds, 4px apart and 4px from the edges. Each clickable area reaches 2px past its
+ *     background, so neighbors split the gap between them; tabs also reach the sidebar's edge on
+ *     both sides.
+ *   - Toolbar: the menu button comes first. The icons sit at x = 4, 40, ... 220, and the urlbar
+ *     starts at x = 256.
+ *   - Sidebar: 256px wide when expanded (7 * 32 + 8 * 4) and 40px when collapsed (32 + 2 * 4).
+ *     Pinned tabs are 32px circles, 7 to a row, right under the 7 toolbar icons; the top of the
+ *     first row lines up with the top of the page area, 4px below the toolbar icons. The bottom
+ *     buttons form a row of 7 when the sidebar is expanded and a column when it's collapsed, 4px
+ *     apart. Dividers are 1px of var(--tabstrip-inner-border), 4px from what they separate; there
+ *     is no divider between pinned and regular tabs when the sidebar is expanded.
+ *   - Page: no border, and a glow of 0 0 2px 2px var(--chrome-content-separator-color). In split
+ *     view the pages are 4px apart and 4px from the right and bottom edges, with no gap at the
+ *     top or on the sidebar's side; the focused page glows in var(--focus-outline-color).
+ *   - With the native theme on, the selected tab still has nova's 1px violet-to-orange gradient
+ *     border (--tab-border-color-accent), as it has with the native theme off, and so does the
+ *     open Firefox View button (selected-tab-border.css). The gradient turns and runs evenly along
+ *     the ring: each frame is within 2px of an even run. Its pure violet stretch passes any
+ *     point in the same time on a pinned tab's circle as on a long tab (within 1ms, measured;
+ *     --custom-ring-violet-time). With reduced motion it stays still. At rest it matches Firefox's
+ *     gradient: every pixel of the ring is within 4 (of 255, as an RGB distance).
+ *   - Sidebar panel: no border, and its text color at 7% over the window's Mica, as on an
+ *     unselected pinned tab. Nothing inside it paints over that tint, including extensions' bars
+ *     and the AI chatbot's bars. The find bar looks the same while it shows and until it has slid
+ *     away.
+ *   - Menus and panels (the bookmarks menu, downloads, history, the app menu and others) show the
+ *     system's acrylic under the Menu color, as context menus do, and don't fade in. The app
+ *     menu's left edge stays where it was with Firefox's own panels.
+ *   - Library window (it needs the autoconfig in install/, which gives it windowsmica): the
+ *     window's Mica shows through its toolbar and folder list, and the main area is tinted like
+ *     the sidebar panel. Page Info looks the same: its row of tabs is over the Mica and its panels
+ *     are tinted. Its tabs are 32px pills of equal width, each with a 16px line icon and a label
+ *     centered together, 8px apart and 8px from the edges; its buttons look like moz-button.
+ *   - All of this is identical in every UI density, in both sidebar modes, in private windows,
+ *     and in windowed and maximized windows.
  *
  * WHEN A FIREFOX UPDATE BREAKS SOMETHING
- *   1. Measure with scripts/ (see scripts/README.md) and compare against the spec above.
- *   2. Most rules override Firefox *variables*. A value that silently stops applying usually
- *      means the variable was renamed (e.g. --toolbarbutton-outer-padding became
- *      --toolbarbutton-padding-outer): search the Firefox file named in the section's
- *      "Firefox:" note, via the Browser Toolbox's Style Editor or, in its console,
+ *   1. Measure with the scripts in scripts/ (see scripts/README.md) and compare the results with
+ *      the spec above.
+ *   2. Most rules override Firefox's *variables*. When a value stops applying without any error,
+ *      the variable has usually been renamed (for example, --toolbarbutton-outer-padding became
+ *      --toolbarbutton-padding-outer). Search the Firefox file named in the section's "Firefox:"
+ *      note, in the Browser Toolbox's Style Editor or from its console with
  *      fetch("chrome://browser/skin/tabbrowser/tabs.css").then((r) => r.text()).
- *   3. "FRAGILE:" marks rules that depend on Firefox internals or hard-coded Firefox values.
- *   Constraints that shaped this file:
- *     - userChrome.css rules reach into shadow DOM, but ::part() and :host() don't work from
- *       here and selectors can't cross the shadow boundary (use attributes inside it).
- *       Container queries and inherited custom properties do see through it.
- *     - CSS nesting can't carry a pseudo-element (`.x & {}` under `...::after` is dropped)
- *       and :has() can't be nested.
- *     - Web content paints over .browserContainer's outline and inset shadows; draw over it
- *       with ::after, or use an outer shadow.
- *     - Dragging Firefox's splitters writes inline heights; this file makes them inert.
+ *   3. "FRAGILE:" marks rules that depend on Firefox's internals or on values that Firefox
+ *      hard-codes.
+ *   These constraints shaped this file:
+ *     - Rules in userChrome.css reach into shadow DOM, but ::part() and :host() don't work from
+ *       here, and selectors can't cross a shadow boundary, so rules use attributes inside it.
+ *       Container queries and inherited custom properties do reach through it.
+ *     - CSS nesting can't carry a pseudo-element (`.x & {}` under `...::after` is dropped), and
+ *       :has() can't be nested.
+ *     - Web content paints over the outline and inset shadows of .browserContainer. To draw over
+ *       web content, use ::after or an outer shadow.
+ *     - Dragging Firefox's splitters writes inline heights, so this file makes the splitters inert.
  */
 
-/* Third-party mods, vendored in UserChromes/ (sources and vendored commits: scripts/mods.json;
-   `task mods:check` lists upstream changes, `task mods:update` downloads them) */
+/* Third-party mods, vendored in UserChromes/. scripts/mods.json lists their sources and the
+   commits the copies come from; `task mods:check` lists upstream changes, and `task mods:update`
+   downloads them. */
 
 @import url(UserChromes/cleaner_extensions_menu.css);
 @import url(UserChromes/iconized_content_context_menu.css);
@@ -67,15 +76,16 @@
 @import url(UserChromes/iconized_tabs_context_menu.css);
 @import url(UserChromes/iconized_textbox_context_menu.css);
 
-/* The selected tab's gradient border, which turns: its own file, as it's long and copies
-   Firefox's gradient (FRAGILE there). Imported here, so it applies before every rule below;
-   none of them sets the same properties on the same elements. */
+/* The selected tab's turning gradient border has a file of its own, because it's long and copies
+   Firefox's gradient (the FRAGILE notes are there). It's imported here so that it applies before
+   every rule below; none of those rules sets the same properties on the same elements. */
 @import url(selected-tab-border.css);
 
-/* Extend UserChromes/cleaner_extensions_menu.css */
-/* 32px icons + 8px button padding + 4px item margin = 56px grid cells, 8px apart. The item
-   area gets a 4px margin on top of the mod's 4px body padding and the item's 4px, so items
-   sit 12px from every panel edge; the faded list below the separator gets the same sides. */
+/* Additions to UserChromes/cleaner_extensions_menu.css */
+/* Each extension takes a 56px grid cell (a 32px icon, 8px of button padding and a 4px item
+   margin), and the cells are 8px apart. The item area gets a 4px margin in addition to the mod's
+   4px body padding and the item's own 4px, so the items sit 12px from every edge of the panel.
+   The faded list below the separator gets the same margins at the sides. */
 
 #unified-extensions-view {
   --uei-icon-size: 32px !important;
@@ -113,26 +123,26 @@
   }
 }
 
-/* Extend UserChromes/iconized_main_menu.css */
+/* Additions to UserChromes/iconized_main_menu.css */
 
 #appMenu-fxa-status2[fxastatus] > toolbarbutton::before {
   background-size: cover !important;
   border-radius: var(--border-radius-circle) !important;
 }
 
-/* Extend UserChromes/iconized_content_context_menu.css */
+/* Additions to UserChromes/iconized_content_context_menu.css */
 
-/* Page Info, which install/firefox.cfg adds to the page's context menu: an info icon,
-   not the mod's default (a tab) for items it doesn't know. Firefox has no page-info.svg. */
+/* install/firefox.cfg adds Page Info to the page's context menu. The mod gives items it doesn't
+   know a tab icon, so Page Info gets an info icon here instead; Firefox has no page-info.svg. */
 #context-viewinfo::before {
   content: url('chrome://global/skin/icons/info.svg');
 }
 
-/* Extend UserChromes/iconized_tabs_context_menu.css */
+/* Additions to UserChromes/iconized_tabs_context_menu.css */
 
-/* View Page Source and Page Info, which install/firefox.cfg adds to the tab context
-   menu: the page context menu's icons for them (the mod's for View Page Source, above for
-   Page Info), not the mod's default (a tab) for items it doesn't know */
+/* install/firefox.cfg adds View Page Source and Page Info to the tab context menu. They get the
+   same icons as in the page's context menu (the mod's icon for View Page Source, the one above
+   for Page Info) instead of the tab icon the mod gives items it doesn't know. */
 #context_viewTabSource::before {
   content: url('chrome://browser/skin/characterEncoding.svg');
 }
@@ -141,29 +151,31 @@
   content: url('chrome://global/skin/icons/info.svg');
 }
 
-/* Private Browsing Indicator as Menu Button */
-/* Replaces UserChromes/privatemode_indicator_as_menu_button.css (MrOtherGuy/firefox-csshacks) */
+/* Private browsing indicator as the menu button */
+/* This replaces UserChromes/privatemode_indicator_as_menu_button.css from
+   MrOtherGuy/firefox-csshacks. */
 
-/* Firefox's private browsing indicators: the new toolbar button, and the old labelled one
-   (Firefox only hides the latter itself while browser.nova.enabled is on) */
+/* Hides Firefox's private browsing indicators: the new toolbar button and the old labeled one.
+   Firefox hides the old one by itself only while browser.nova.enabled is on. */
 .private-browsing-indicator-button,
 .private-browsing-indicator-with-label {
   display: none !important;
 }
 
-/* The menu button is the indicator instead, with the new button's icon, colored like it */
+/* In a private window the menu button is the indicator, with the new button's icon in the same
+   color. */
 :root[privatebrowsingmode='temporary'] #PanelUI-menu-button {
   list-style-image: url('chrome://browser/skin/privatebrowsing/pbm-logo.svg') !important;
 
-  /* The icon's circle is context-fill; toolbar icons would otherwise fill it white.
-     FRAGILE: value copied from Firefox's browser-shared.css
-     (.private-browsing-indicator-button > .toolbarbutton-icon) */
+  /* The icon's circle uses context-fill, which toolbar icons would otherwise fill with white.
+     FRAGILE: the color is copied from Firefox's browser-shared.css
+     (.private-browsing-indicator-button > .toolbarbutton-icon). */
   & .toolbarbutton-icon {
     fill: rgb(115, 56, 226) !important;
   }
 }
 
-/* Override Global Font Family */
+/* The UI font */
 
 *:not(.titlebar-button) {
   font-family:
@@ -179,7 +191,7 @@
     sans-serif !important;
 }
 
-/* Move Menu Button to Left and Change Icon to Firefox */
+/* The menu button on the left, with the Firefox icon */
 
 #nav-bar #PanelUI-button {
   order: 0 !important;
@@ -193,12 +205,13 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   order: 2 !important;
 }
 
-/* The app menu opens "bottomright topright" from the menu icon, as if the button were still
-   on the right. Pull it right so the panel's left edge lines up with the icon's instead:
-   icon width − panel width (25em view + 2 * 1px border) − shadow margin (4px; 0 where the
-   panel takes the system's backdrop and Windows draws the shadow).
-   FRAGILE: 25em is Firefox's `#appMenu-popup panelview { width }` (panelUI-shared.css);
-   1px is the panel's border (popup.css) */
+/* Firefox opens the app menu "bottomright topright" from the menu icon, as if the button were
+   still on the right. This moves the panel so that its left edge lines up with the icon's left
+   edge. The offset is the icon's width, minus the panel's width (a 25em view and a 1px border on
+   each side), minus the shadow margin (4px, or 0 when the panel takes the system's backdrop and
+   Windows draws the shadow).
+   FRAGILE: 25em is Firefox's `#appMenu-popup panelview { width }` (panelUI-shared.css), and 1px
+   is the panel's border (popup.css). */
 #appMenu-popup {
   margin-inline-end: calc(
     16px + 2 * var(--toolbarbutton-padding-inner) - (25em + 2 * 1px) - var(--panel-box-shadow-margin)
@@ -207,7 +220,8 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
 
 #PanelUI-menu-button {
   list-style-image: url('chrome://devtools/skin/images/browsers/firefox.svg') !important;
-  /* Swap Firefox's toolbar edge padding: the menu button is now first, not last */
+  /* Firefox gives the last toolbar item the toolbar's edge padding. The menu button comes first
+     here, so the two paddings swap places. */
   padding-inline-start: var(--toolbar-padding-inline) !important;
   padding-inline-end: var(--toolbarbutton-padding-outer) !important;
 }
@@ -219,12 +233,13 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Adjust Spacing between Toolbar Items */
+/* Spacing between toolbar items */
 
-/* Lock the final values so narrow windows, densities and mini windows don't shrink buttons.
-   Firefox: toolbarbuttons.css (:root switches these by window width / uidensity),
-   urlbar/urlbar.tokens.css (--urlbar-margin-inline). Gaps: 2 + 2 between buttons, the
-   urlbar's 2px margin + a button's 2px next to it; 4px at the toolbar's start. */
+/* These values are fixed so that narrow windows, other densities and mini windows don't shrink
+   the buttons. Two buttons are 2px + 2px apart, the urlbar's 2px margin and the next button's 2px
+   make the same gap, and the toolbar starts with 4px.
+   Firefox: toolbarbuttons.css (:root switches these by window width and uidensity),
+   urlbar/urlbar.tokens.css (--urlbar-margin-inline). */
 :root {
   --toolbar-padding-inline: 4px !important;
   --toolbarbutton-padding-outer: 2px !important;
@@ -232,29 +247,32 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   --urlbar-margin-inline: var(--toolbarbutton-padding-outer) !important;
 }
 
-/* No Shadow round the Open Urlbar */
-/* Open, the urlbar (and its results under it) casts a 14px shadow. It spills over the sidebar:
-   on the pinned tab next to it the dark shadow read as a whitish, badly banded gradient.
-   Firefox: urlbar.css (`.urlbar, #searchbar { --urlbar-background-box-shadow-open }`, used by
-   .urlbar-background and .urlbarView-background when open) */
+/* No shadow around the open urlbar */
+/* When it's open, the urlbar and the results under it cast a 14px shadow. The shadow spills
+   over the sidebar, where it looked like a whitish, badly banded gradient on the pinned tab next
+   to the urlbar.
+   Firefox: urlbar.css (`.urlbar, #searchbar { --urlbar-background-box-shadow-open }`, which
+   .urlbar-background and .urlbarView-background use while the urlbar is open). */
 .urlbar {
   --urlbar-background-box-shadow-open: none !important;
 }
 
-/* Windowed Mode on Windows: Compensate for the Window Border */
-/* When not maximized, Windows 11 draws its 1px (DPI-scaled) window border over the top of the
-   client area (on the left it sits outside), eating the toolbar's top spacing; add it back */
+/* Windowed mode on Windows: room for the window border */
+/* When the window isn't maximized, Windows 11 draws its 1px window border (scaled with the DPI)
+   over the top of the client area, though on the left it draws it outside. The border covers
+   1px of the toolbar's top spacing, so this adds 1px back. */
 @media (-moz-platform: windows) {
   :root[customtitlebar][sizemode='normal'] #navigator-toolbox {
     padding-block-start: 1px !important;
   }
 }
 
-/* Lock UI Density */
-/* Compact / touch would resize the toolbar, tabs and sidebar buttons this 32px / 4px grid is
-   built on, so keep the normal density's values (menus and panels still follow the density).
-   Firefox: tabs.css, sidebar.css, urlbar.css, variables.css (search them for "uidensity").
-   The sidebar's --button-min-height follows --tab-min-height, so the bottom buttons lock too. */
+/* The same UI density everywhere */
+/* The compact and touch densities would resize the toolbar, the tabs and the sidebar buttons
+   that the 32px and 4px grid is built on, so these keep the values of the normal density. Menus
+   and panels still follow the density. The sidebar's --button-min-height follows
+   --tab-min-height, so the bottom buttons keep their size too.
+   Firefox: tabs.css, sidebar.css, urlbar.css and variables.css (search them for "uidensity"). */
 
 :root {
   --tab-min-height: max(32px, calc(var(--tab-label-line-height) * 1em)) !important;
@@ -265,7 +283,7 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   --urlbar-container-padding-block: 4px !important;
 }
 
-/* Compact also re-sets some of them on individual elements */
+/* The compact density also sets some of these again on individual elements. */
 #tabbrowser-tabs[orient='vertical'] {
   & .tabbrowser-tab {
     --tab-min-height: inherit !important;
@@ -277,31 +295,35 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Fix Vertical Tabs Sidebar Width */
+/* Width of the vertical tabs sidebar */
 
 :root {
-  /* 7 toolbar buttons (32px) + 8 gaps (4px), so the page edge lines up with the urlbar */
+  /* 7 toolbar buttons of 32px and 8 gaps of 4px, so that the page's edge lines up with the
+     urlbar */
   --custom-sidebar-width: calc(32px * 7 + 4px * 8);
 }
 
 #sidebar-container[sidebar-launcher-expanded] {
   width: var(--custom-sidebar-width) !important;
-  /* Expand-on-hover adds a 0.5px edge to the overlaid launcher; keep the content 256px */
+  /* In expand-on-hover mode Firefox adds a 0.5px edge to the launcher that lies over the page.
+     The content stays 256px wide. */
   box-sizing: content-box !important;
 }
 
-/* Adjust Spacing between Tabs */
-/* Visually every gap is 4px; each tab's clickable area reaches 2px past its background,
-   so neighbouring tabs split the 4px between them.
-   Firefox: tabbrowser/tabs.css (#tabbrowser-tabs[orient="vertical"], tab-group, split view
-   rules) and tabbrowser/tab.tokens.css. FRAGILE: --tab-height-with-margin-padding hard-codes
-   Firefox's 5px of tab padding-block; recheck it if Firefox changes that padding. */
+/* Spacing between tabs */
+/* Every gap between tabs looks 4px wide. Each tab's clickable area reaches 2px past its
+   background, so neighboring tabs split the 4px between them.
+   Firefox: tabbrowser/tabs.css (#tabbrowser-tabs[orient="vertical"], tab-group and the split
+   view rules) and tabbrowser/tab.tokens.css.
+   FRAGILE: Firefox's --tab-height-with-margin-padding hard-codes its 5px of tab padding-block;
+   check this again if Firefox changes that padding. */
 
 :root {
-  /* Inline inset of tabs, groups, the new tab button and the bottom divider. Firefox also
-     derives the collapsed sidebar width from it: 32px + 2 * 4px = 40px */
+  /* How far tabs, groups, the new tab button and the bottom divider are inset from the
+     sidebar's sides. Firefox also derives the collapsed sidebar's width from it: 32px + 2 * 4px
+     = 40px. */
   --tab-margin-inline-inner: 4px !important;
-  /* Firefox adds 5px for the tab padding-block removed below */
+  /* Firefox's value adds 5px for the tab padding-block, which is removed below. */
   --tab-height-with-margin-padding: calc(
     var(--tab-min-height) + 2 * var(--tab-margin-block)
   ) !important;
@@ -310,68 +332,73 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
 #tabbrowser-tabs[orient='vertical'] {
   --tab-padding-block-start: 0px !important;
   --tab-padding-block-end: 0px !important;
-  /* No drop shadow under the selected tab */
+  /* No shadow under the selected tab */
   --tab-box-shadow-selected: none !important;
-  /* Firefox spaces pinned tabs, the splitter, the tab list and the new tab button apart */
+  /* Firefox puts space between the pinned tabs, the splitter, the tab list and the new tab
+     button; the margins below take its place. */
   gap: 0 !important;
-  /* Push the first row's 2px band out so its background starts at the page area's top edge
-     (4px below the toolbar buttons) */
+  /* Moves the first row's 2px band up so that its background starts at the top edge of the page
+     area, 4px below the toolbar buttons. */
   margin-block-start: -2px !important;
 
-  /* Only the 2px background margin remains, including on the first tab (Firefox adds more) */
+  /* Only the 2px margin around the background remains, on the first tab too, where Firefox
+     adds more. */
   & .tabbrowser-tab {
     padding-block: 0 !important;
   }
 
-  /* Rows without a tab background get the same 2px clickable band around their content */
+  /* Rows that have no tab background get the same 2px clickable band around their content. */
   & tab-group > :is(.tab-group-label-container, .tab-group-overflow-count-container) {
     margin-block: 0 !important;
     padding-block: 2px !important;
   }
 
-  /* Collapsed sidebar: the close button sits on the tab's top-left corner, 2px outside the
-     background. Firefox's top: -2px assumed its 3px tab padding and now gets clipped */
+  /* In the collapsed sidebar the close button sits on the tab's top left corner, 2px outside the
+     background. Firefox's top: -2px assumes its own 3px of tab padding; with the 2px here, the
+     button would be clipped. */
   &:not([expanded]) .tab-close-button {
     top: calc(var(--tab-margin-block) - 2px) !important;
     inset-inline-start: calc(var(--tab-margin-inline-inner) - 2px) !important;
   }
 
-  /* Split view: the inner tab backgrounds sit on the same grid as every other tab (4px inset,
-     4px apart); the wrapper's outline is their 2px clickable band, halfway into the gaps */
+  /* In a split view, the two tab backgrounds sit on the same grid as every other tab: inset
+     4px and 4px apart. The wrapper's outline forms their 2px clickable band, which reaches
+     halfway into the gaps. */
   & tab-split-view-wrapper {
     --split-view-wrapper-padding: 2px !important;
     --split-view-tab-strip-inset: var(--tab-margin-inline-inner) !important;
     gap: 4px !important;
     margin-block: 0 !important;
-    /* The active split view's background covers exactly its tabs; the padding stays clickable */
+    /* The background of the active split view covers its tabs and no more; the padding around
+       them stays clickable. */
     background-clip: content-box !important;
 
-    /* Firefox divides the two abutting tabs with a 1px border; the 4px gap replaces it */
+    /* Firefox separates the two touching tabs with a 1px border; the 4px gap replaces it. */
     & .tabbrowser-tab > .tab-stack {
       border-inline-start-width: 0 !important;
       border-block-end-width: 0 !important;
     }
   }
 
-  /* The "+N" counter of a collapsed group with an active tab, sized like a tab circle */
+  /* The "+N" counter of a collapsed group that holds the active tab, the size of a tab circle */
   & .tab-group-overflow-count {
     --tab-group-counter-size: var(--tab-min-height) !important;
   }
 
-  /* The group label's 32px hover background plays the role of a tab background */
+  /* The group label's 32px hover background stands in for a tab background. */
   & .tab-group-label-hover-highlight {
     margin-inline-end: var(--tab-margin-inline-inner) !important;
   }
 
-  /* Group indent */
+  /* Indents the groups. */
   &[expanded]
     tab-group
     > :is(.tab-group-label-container, .tabbrowser-tab, .tab-group-overflow-count-container) {
     margin-inline-start: var(--tab-margin-inline-inner) !important;
   }
 
-  /* Group color bar: lined up with the label pill's left edge (2px into its hover background);
-     grouped tabs and the "+N" counter start 4px right of the bar */
+  /* The group's color bar lines up with the left edge of the label pill, 2px into the label's
+     hover background. The grouped tabs and the "+N" counter start 4px to the right of the bar. */
   &[expanded] tab-group {
     --custom-group-line-start: 2px;
 
@@ -387,9 +414,9 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
       ) !important;
     }
 
-    /* The content (.tab-content, a sibling in .tab-stack) moves with the background, so the
-       favicon stays 8px inside it as in ungrouped tabs; it already sits
-       --tab-margin-inline-inner in, like any tab's background */
+    /* The content (.tab-content, a sibling in .tab-stack) moves with the background, so that
+       the favicon stays 8px inside the background, as in tabs outside a group. The content is
+       already inset by --tab-margin-inline-inner, like every tab's background. */
     & > .tabbrowser-tab .tab-content {
       margin-inline-start: calc(
         var(--custom-group-line-start) + var(--tab-group-line-thickness) + 4px -
@@ -397,14 +424,15 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
       ) !important;
     }
 
-    /* A split view in a group: its inner backgrounds start where grouped tabs' do */
+    /* A split view in a group: its two backgrounds start where the grouped tabs' backgrounds
+       start. */
     & > tab-split-view-wrapper {
       margin-inline-start: calc(
         var(--tab-margin-inline-inner) + var(--custom-group-line-start) +
           var(--tab-group-line-thickness) + 4px - var(--split-view-wrapper-padding)
       ) !important;
 
-      /* Its bar is positioned from the inner tab background rather than the tab's edge */
+      /* Its bar is placed relative to the inner tab background rather than the tab's edge. */
       & .tab-group-line {
         inset-inline-start: calc(-1 * (var(--tab-group-line-thickness) + 4px)) !important;
       }
@@ -412,8 +440,9 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Expand-on-hover stacks a split view's two tabs and rounds the wrapper more; lay them out
-   side by side like the normally expanded sidebar (Firefox's side-by-side rules skip this mode) */
+/* In expand-on-hover mode Firefox stacks a split view's two tabs and rounds the wrapper more.
+   These rules put the tabs side by side, as in the normally expanded sidebar, because Firefox's
+   side-by-side rules don't apply in this mode. */
 :root[sidebar-expand-on-hover] #tabbrowser-tabs[orient='vertical'][expanded] tab-split-view-wrapper {
   grid-template-columns: 1fr 1fr !important;
   border-radius: var(--tab-border-radius) !important;
@@ -429,39 +458,42 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Pinned Tabs: 32px Circles, 7 per Row, Aligned with the Toolbar Buttons */
+/* Pinned tabs: 32px circles, 7 to a row, lined up with the toolbar buttons */
 
-/* Firefox lays pinned tabs out on a grid of repeat(auto-fit, minmax(--tab-pinned-min-width, auto))
-   inside ::part(items-wrapper); ::part() rules don't apply from userChrome.css, so steer it
-   through its variables: 36px cells (32px circle + 2px band on each side) in 256 - 2 * 2px
-   = 7 columns, which puts the circles at 4, 40, … 220 like the toolbar buttons */
+/* Firefox lays pinned tabs out on a grid of repeat(auto-fit, minmax(--tab-pinned-min-width,
+   auto)) inside ::part(items-wrapper). Rules with ::part() don't apply from userChrome.css, so
+   these rules steer the grid through its variables. Each cell is 36px, a 32px circle with a 2px
+   band on each side, and 256px - 2 * 2px holds 7 of them. That puts the circles at x = 4, 40, …
+   220, like the toolbar buttons. */
 #tabbrowser-tabs[orient='vertical'][expanded] > #pinned-tabs-container {
   --tab-container-margin-inline-pinned-expanded: 2px !important;
   --tab-pinned-min-width: calc(var(--tab-min-height) + 2 * 2px) !important;
 
-  /* Not while dragged: Firefox takes the tab out of the grid (position: absolute) and keeps its
-     size with an inline width, which this would override (shrinking the circle to a sliver).
-     Firefox: drag-and-drop.js (style.width before setting dragtarget), tabs.css ([dragtarget]) */
+  /* Not on a tab that is being dragged. Firefox takes that tab out of the grid
+     (position: absolute) and keeps its size with an inline width; this rule would override the
+     width and shrink the circle to a sliver.
+     Firefox: drag-and-drop.js (style.width, set before dragtarget), tabs.css ([dragtarget]). */
   & .tabbrowser-tab:not([dragtarget]) {
     width: auto !important;
   }
 
   & .tabbrowser-tab {
-    /* Background inset; Firefox also centers the favicon with it */
+    /* How far the background is inset; Firefox also uses it to center the favicon. */
     --tab-margin-inline-pinned-expanded: 2px !important;
   }
 }
 
-/* Expand-on-hover: Firefox only lays pinned tabs out as a grid outside this mode, so the
-   hover-expanded sidebar showed them as full-width rows. The grid lives on the pinned area's
-   ::part(items-wrapper), which ::part() from userChrome.css can't reach; user rules do apply
-   inside shadow DOM though, and container queries see through it, so a named container on
-   the pinned area scopes the rule to its slot alone (not the tab list's). >= 100px = expanded.
-   The container only exists while the tab list is [expanded]: collapsing drops that at once
-   but holds the sidebar at its expanded width while it slides shut (browser-sidebar.js,
-   _animateSidebarContainer()), so the width alone kept the grid on and the collapsed pinned
-   tabs 4px off for the whole animation.
-   FRAGILE: relies on the arrowscrollbox's shadow markup (slot part="items-wrapper"). */
+/* Expand-on-hover mode: Firefox lays pinned tabs out as a grid only outside this mode, so the
+   sidebar expanded by hovering showed them as full-width rows. The grid is on the pinned area's
+   ::part(items-wrapper), which ::part() can't reach from userChrome.css. User rules still apply
+   inside shadow DOM, though, and container queries see through it, so a named container on the
+   pinned area limits the rule to the pinned area's slot and leaves the tab list's slot alone. A
+   width of 100px or more means the sidebar is expanded.
+   The container exists only while the tab list has [expanded]. Collapsing removes that
+   attribute at once but keeps the sidebar at its expanded width while it slides shut
+   (browser-sidebar.js, _animateSidebarContainer()). With the width as the only condition, the
+   grid stayed on and the collapsed pinned tabs were 4px off for the whole animation.
+   FRAGILE: this relies on the arrowscrollbox's shadow markup (slot part="items-wrapper"). */
 #tabbrowser-tabs[orient='vertical'][expanded] > #pinned-tabs-container {
   container: custom-pinned-tabs / inline-size;
 }
@@ -475,7 +507,7 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* The rest of Firefox's pinned-tab grid styling, which it also skips in this mode */
+/* The rest of Firefox's styling for the pinned tab grid, which it also leaves out in this mode */
 :root[sidebar-expand-on-hover] #tabbrowser-tabs[orient='vertical'][expanded] > #pinned-tabs-container {
   & .tabbrowser-tab {
     --tab-padding-inline: calc(
@@ -496,21 +528,22 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
     justify-content: center !important;
   }
 
-  /* The favicon keeps its gap to the (hidden) label, which pushes it off-center */
+  /* The favicon keeps its gap to the hidden label, which would push it off center. */
   & .tab-icon-stack > * {
     margin-inline-end: 0 !important;
   }
 }
 
-/* The drop zone shown while dragging a tab to pin it: top at the page area's top edge like
-   the first pinned row (2px cancels the tab list's -2px), 4px above the pinned tabs */
+/* The drop zone that shows while a tab is dragged to be pinned. Its top lines up with the top
+   edge of the page area, like the first row of pinned tabs (the 2px cancels the tab list's
+   -2px), and it sits 4px above the pinned tabs. */
 #tabbrowser-tabs[orient='vertical'] > #pinned-drop-indicator[visible] {
   margin-block: 2px !important;
 }
 
-/* Dragging the pinned-tabs splitter writes an arbitrary inline height on the pinned area
-   (same issue as the bottom buttons), so size it to its rows and make the splitter inert.
-   The splitter overlaps the 2px clickable bands instead of adding its own height. */
+/* Dragging the splitter under the pinned tabs writes an arbitrary inline height on the pinned
+   area, as with the bottom buttons. These rules size the area to its rows and make the splitter
+   inert. The splitter overlaps the 2px clickable bands instead of adding its own height. */
 #pinned-tabs-container[orient='vertical'] {
   height: auto !important;
 }
@@ -521,8 +554,9 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   pointer-events: none !important;
 }
 
-/* Collapsed: draw it like the divider above the bottom buttons; 2px margins + the 2px
-   bands on each side keep the line 4px away from the pinned and regular tabs */
+/* In the collapsed sidebar the splitter is drawn like the divider above the bottom buttons. Its
+   2px margins and the 2px bands on each side keep the line 4px from the pinned and regular
+   tabs. */
 #tabbrowser-tabs[orient='vertical']:not([expanded]) > #vertical-pinned-tabs-splitter {
   margin-block: 2px !important;
   min-height: 0 !important;
@@ -532,27 +566,29 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   border-top: var(--tabstrip-inner-border) !important;
 }
 
-/* Expanded: no line (expand-on-hover would otherwise draw one), pinned and regular tabs 4px apart */
+/* In the expanded sidebar there is no line, though expand-on-hover mode would draw one, and the
+   pinned and regular tabs are 4px apart. */
 #tabbrowser-tabs[orient='vertical'][expanded] > #vertical-pinned-tabs-splitter {
   border: none !important;
   background: none !important;
 }
 
-/* Above: the last tab's 2px band + the tab list's 2px end drop zone (periphery);
-   below: 4px to the bottom divider */
+/* Above the new tab button are the last tab's 2px band and the tab list's 2px drop zone at its
+   end (the periphery); below it are 4px to the bottom divider. */
 #vertical-tabs-newtab-button {
   margin-block: 0 4px !important;
 }
 
-/* Fade the Tab List's Scrolling Edges */
-/* Firefox overlays 16px bands painted with --toolbox-background-color, which is transparent
-   with Mica, so the fade only shows in private windows. Mask the tab list itself instead,
-   driven by the same attributes and 150ms timing as the bands. Each edge fades over half a
-   tab row (18px: tabs 36px apart, center to center), easing in: opacity = progress squared,
-   in five straight steps (0, .04, .16, .36, .64, 1). A linear fade showed the edge: bright
-   content (favicons, text) was already 11% opaque 1px in (measured), a line against the
-   pinned tabs above; eased, it's 0.04 at a fifth of the way. The stops scale with the fade's
-   length, so they close up with it at either end of the scroll.
+/* Fading edges of the scrolling tab list */
+/* Firefox lays 16px bands painted with --toolbox-background-color over the edges. That color is
+   transparent with Mica, so the fade only shows in private windows. These rules mask the tab
+   list itself instead, driven by the same attributes and the same 150ms timing as the bands.
+   Each edge fades over half a tab row (18px; tabs are 36px apart, center to center) and eases
+   in: the opacity is the progress squared, in five straight steps (0, .04, .16, .36, .64, 1). A
+   linear fade made the edge visible: bright content such as favicons and text was already 11%
+   opaque 1px in (measured), which drew a line against the pinned tabs above. With the easing
+   the opacity is 0.04 a fifth of the way in. The stops scale with the length of the fade, so
+   they close up with it at either end of the scroll.
    Firefox: tabbrowser/tabs.css (#tabbrowser-arrowscrollbox ::part(overflow-*-indicator)). */
 
 @property --custom-tabs-fade-start {
@@ -598,28 +634,30 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Hide the native bands. They live in arrowscrollbox shadow DOM where ::part() and :host()
-   from userChrome.css don't apply, so this matches every arrowscrollbox's indicators;
-   only the tab strips give them a look */
+/* Hides Firefox's bands. They are in the arrowscrollbox's shadow DOM, where ::part() and :host()
+   from userChrome.css don't apply, so this rule matches the indicators of every arrowscrollbox.
+   Only the tab strips give them any appearance. */
 [part~='overflow-start-indicator'],
 [part~='overflow-end-indicator'] {
   visibility: hidden !important;
 }
 
-/* Sidebar Bottom Buttons: 32px Circles with 4px Gaps */
-/* These live in sidebar-main's shadow DOM; user sheets still reach them, but selectors
-   can't see the host's [expanded], so the groups' own [orientation] tells the states apart
-   (horizontal = expanded row, vertical = collapsed column; the "more tools" group is always
-   [orientation=vertical], hence the :not(.overflow-button)).
-   Firefox: sidebar/sidebar-main.css, sidebar/sidebar-main.mjs (overflow logic, splitter),
-   moz-button (--button-outer-padding-*). */
+/* Sidebar bottom buttons: 32px circles, 4px apart */
+/* These buttons are in sidebar-main's shadow DOM. User sheets still reach them, but selectors
+   can't see the host's [expanded], so the groups' own [orientation] tells the two states apart:
+   horizontal is the row in the expanded sidebar, and vertical is the column in the collapsed
+   one. The "more tools" group always has [orientation=vertical], which is why the rules use
+   :not(.overflow-button).
+   Firefox: sidebar/sidebar-main.css, sidebar/sidebar-main.mjs (the overflow logic and the
+   splitter), moz-button (--button-outer-padding-*). */
 
 /* Dragging this splitter writes an arbitrary inline height on .buttons-wrapper, which breaks
-   the 4px bottom gap; keep the area sized to its buttons and make the splitter a plain divider */
+   the 4px gap at the bottom. These rules keep the area sized to its buttons and make the
+   splitter a plain divider. */
 #sidebar-tools-and-extensions-splitter {
   margin-block-end: 0 !important;
   pointer-events: none !important;
-  /* Use the expanded-state divider (the tab strip's end line) in both states */
+  /* Both states use the divider of the expanded state, which is the tab strip's end line. */
   margin-inline: 4px !important;
   min-height: 0 !important;
   height: 0 !important;
@@ -627,13 +665,13 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   border-top: var(--tabstrip-inner-border) !important;
 }
 
-/* The tab strip draws its own end line in the expanded state; the splitter now draws it */
+/* The tab strip draws its own end line in the expanded state; the splitter draws it instead */
 #tabbrowser-tabs[orient='vertical']::after {
   display: none !important;
 }
 
-/* Expand-on-hover has no bottom splitter at all; the tab strip's end line (right above the
-   bottom buttons) draws the same divider instead, in both states */
+/* Expand-on-hover mode has no splitter above the bottom buttons. In both states the tab strip's
+   end line, right above the bottom buttons, draws the same divider instead. */
 :root[sidebar-expand-on-hover] #tabbrowser-tabs[orient='vertical']::after {
   display: block !important;
   margin-inline: var(--tab-margin-inline-inner) !important;
@@ -644,8 +682,8 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   height: auto !important;
 }
 
-/* Expanded: a single row of 7 slots (4 + 7 * 32 + 6 * 4 + 4 = 256); with 8+ tools the
-   "more tools" button takes the last slot */
+/* In the expanded sidebar the buttons form a single row of 7 slots (4 + 7 * 32 + 6 * 4 + 4 =
+   256). With 8 or more tools, the "more tools" button takes the last slot. */
 .buttons-wrapper:has(> .tools-and-extensions[orientation='horizontal']) {
   min-height: calc(var(--button-min-height) + 2 * 4px) !important;
 }
@@ -653,7 +691,7 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
 .tools-and-extensions[orientation='horizontal'] {
   gap: 4px !important;
   padding: 4px !important;
-  /* Expand-on-hover adds 6px above the row */
+  /* Expand-on-hover mode adds 6px above the row. */
   margin-block-start: 0 !important;
 
   &[overflowing='true'] {
@@ -661,10 +699,11 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Up to 7 tools always fit the expanded row. Firefox's overflow check (an IntersectionObserver)
-   can still fire mid-expand-animation; the "more tools" button then takes a slot, pushing the
-   7th tool out of view for real, so it never goes back. Don't show the button in that case.
-   FRAGILE: if the expanded width or slot count changes, update the nth-of-type(8). */
+/* Up to 7 tools always fit in the expanded row. Firefox's overflow check (an
+   IntersectionObserver) can still fire while the sidebar is expanding. The "more tools" button
+   then takes a slot and pushes the 7th tool out of view, and the tool stays hidden after the
+   animation. This rule hides the button in that case.
+   FRAGILE: if the expanded width or the number of slots changes, update the nth-of-type(8). */
 .tools-and-extensions[orientation='horizontal']:not(:has(> moz-button:nth-of-type(8)))
   + .overflow-button {
   display: none !important;
@@ -676,7 +715,7 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   --button-outer-padding-block-end: 4px !important;
 }
 
-/* Collapsed: a single column */
+/* In the collapsed sidebar the buttons form a single column. */
 .tools-and-extensions[orientation='vertical']:not(.overflow-button) > moz-button {
   --button-outer-padding-block: 2px !important;
 
@@ -689,8 +728,9 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Expand-on-hover keeps the "more tools" button under the column (4px below the last tool)
-   and pads the bottom by 6px; keep the column's 4px rhythm down to the edge */
+/* Expand-on-hover mode keeps the "more tools" button under the column, 4px below the last tool,
+   and adds 6px of padding at the bottom. These rules keep the column's 4px spacing all the way
+   to the edge. */
 .buttons-wrapper:has(> .tools-and-extensions[orientation='vertical']:not(.overflow-button)) {
   padding-block-end: 0 !important;
 
@@ -699,22 +739,24 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Move Confirmation Hints Anchored inside the Vertical Tabs Sidebar to the Page's Top-Left */
+/* Confirmation hints anchored in the sidebar, moved to the page's top left corner */
 
 #confirmation-hint {
   margin-block-start: 4px !important;
 
-  /* Hints anchored to the menu button or a tab would cover the pinned tabs: moved 8px inside
-     the page's top-left corner, where Windows' 8px popup corner is concentric with the page's
-     16px one (16 − 8). The popup is placed from the anchor's box minus the toolbar button's 4px
-     padding: under the menu button, 12px down and the sidebar's width across (less that
-     padding, plus 8px) land 8px inside the page's corner (measured: 8, 8 from it; 8px less on
-     each side put it on the corner).
-     FRAGILE: the measured 4px; Windows' 8px corner (measured on screen); message ids from
-     browser/confirmationHints.ftl; anchors chosen in browser-addons.js (menu button),
-     tabbrowser.js (duplicate tabs) and ScreenshotsUtils.sys.mjs (the Screenshots toolbar
-     button, the menu button when that isn't in a toolbar, as here). Hints anchored elsewhere
-     (bookmark star, account button) keep Firefox's position. */
+  /* Hints anchored to the menu button or to a tab would cover the pinned tabs. They move to 8px
+     inside the page's top left corner, where the 8px corner that Windows gives popups is
+     concentric with the page's 16px corner (16 - 8). Firefox places the popup from the anchor's
+     box minus the toolbar button's 4px padding. Under the menu button, 12px down and the
+     sidebar's width across (minus that padding, plus 8px) put the hint 8px inside the page's
+     corner: it measured 8px and 8px from the corner, and with 8px less on each side it sat on
+     the corner.
+     FRAGILE: the measured 4px; the 8px corner of Windows (measured on screen); the message ids
+     from browser/confirmationHints.ftl; the anchors that browser-addons.js (the menu button),
+     tabbrowser.js (duplicate tabs) and ScreenshotsUtils.sys.mjs choose. ScreenshotsUtils uses
+     the Screenshots toolbar button, or the menu button when that button isn't in a toolbar, as
+     here. Hints anchored elsewhere, such as the bookmark star or the account button, keep
+     Firefox's position. */
   &:is(
       [data-message-id='confirmation-hint-extensions-button-hidden'],
       [data-message-id='confirmation-hint-duplicate-tabs-closed'],
@@ -727,37 +769,38 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
     ) !important;
   }
 
-  /* 36px high (Firefox: 34.5px, its 6px padding around a 20.5px line), its line centered:
-     the padding grows to fill it (a taller popup alone left its content 34.5px, the rest
-     without the Menu color). Not with a second line (the pin tab hint's description). Its
-     corners and border are the system's: it's one of the acrylic panels (Menus and Panels
-     below).
+  /* The hint is 36px high with its line centered; Firefox's is 34.5px, with 6px of padding
+     around a 20.5px line. The padding grows to fill the height: a taller popup alone left its
+     content 34.5px high and the rest without the Menu color. A hint with a second line (the pin
+     tab hint's description) keeps its own height. Its corners and border come from the system,
+     because it's one of the acrylic panels (see "Menus and panels" below).
      FRAGILE: the line's measured 20.5px and the content's 1px border.
      Firefox: panelUI-shared.css (`#confirmation-hint { --panel-padding: var(--space-small)
-     var(--space-medium) }`), browser-confirmation-hint's `with-description` class */
+     var(--space-medium) }`), the `with-description` class of browser-confirmation-hint. */
   &:not(.with-description) {
     height: 36px !important;
     --panel-padding: calc((36px - 2 * 1px - 20.5px) / 2) var(--space-medium) !important;
   }
 }
 
-/* Tab Previews: Level with the Tab */
-/* Firefox opens the preview 3px below the hovered tab's top edge in vertical tabs; the tab's
-   background sits 2px inside that edge, so the preview stood 1px lower than the tab (measured:
-   35.5 and 36.5). Pinned tabs' previews open off the tab's bottom corner instead; they move up
-   1px too.
+/* Tab previews level with the tab */
+/* With vertical tabs Firefox opens the preview 3px below the top edge of the hovered tab. The
+   tab's background sits 2px inside that edge, so the preview stood 1px lower than the tab
+   (measured: 35.5 and 36.5). Previews of pinned tabs open from the tab's bottom corner instead;
+   they move up 1px too.
    FRAGILE: Firefox's 3px offset (y: 3) and the tab's 2px inset.
-   Firefox: tabbrowser/tab-hover-preview.mjs (TabPanel's popupOptions) */
+   Firefox: tabbrowser/tab-hover-preview.mjs (TabPanel's popupOptions). */
 #tab-preview-panel {
   margin-top: -1px !important;
 }
 
-/* Split View Pages: 4px Gap, Right and Bottom Margins; Glow Instead of Shadow and Outline */
-/* Firefox: tabbrowser/content-area.css (#tabbrowser-tabpanels[splitview]). The glow
-   variables are defined in the Browser Container section below. */
+/* Split view pages: 4px gap and right and bottom margins, and a glow instead of a shadow and an
+   outline */
+/* The glow variables are defined in the "Browser container" section below.
+   Firefox: tabbrowser/content-area.css (#tabbrowser-tabpanels[splitview]). */
 
 #tabbrowser-tabpanels[splitview] {
-  /* No top margin: the pages start at the page area's top edge, like a single page */
+  /* No top margin: the pages start at the top edge of the page area, as a single page does. */
   & .split-view-panel.split-view-panel-active {
     margin: 0 4px 4px !important;
 
@@ -769,7 +812,8 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
       margin-inline-start: 0 !important;
     }
 
-    /* The sidebar side touches the sidebar (or its panel's 4px splitter), like a single page */
+    /* On the sidebar's side the page touches the sidebar, or the 4px splitter of the sidebar
+       panel, as a single page does. */
     #tabbrowser-tabbox:not([sidebar-positionend]) &[column='0'] {
       margin-inline-start: 0 !important;
     }
@@ -779,37 +823,39 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
     }
   }
 
-  /* The 4px splitter itself is the gap between the pages (still draggable) */
+  /* The 4px splitter forms the gap between the pages and can still be dragged. */
   & .split-view-splitter {
     margin-inline: 0 !important;
   }
 
-  /* Firefox's card shadow and faint outline give way to the same glow as a single page */
+  /* The pages get the same glow as a single page instead of Firefox's card shadow and faint
+     outline. */
   & .split-view-panel > .browserContainer {
     box-shadow: var(--custom-content-glow) !important;
     outline-style: none !important;
   }
 
-  /* Firefox clips the unfocused page (to keep its dialogs inside), which also cut off its glow;
-     let the clip reach just as far as the glow does */
+  /* Firefox clips the unfocused page to keep its dialogs inside it, which also cut off its glow.
+     The clip now reaches exactly as far as the glow. */
   & > .split-view-panel:not(.deck-selected) {
     overflow-clip-margin: calc(
       var(--custom-content-glow-blur) + var(--custom-content-glow-spread)
     ) !important;
   }
 
-  /* The selected page shows Firefox's accent (focus) color in its glow instead of an outline */
+  /* The selected page glows in Firefox's accent (focus) color instead of having an outline. */
   & .split-view-panel.deck-selected > .browserContainer {
     box-shadow: 0 0 var(--custom-content-glow-blur) var(--custom-content-glow-spread)
       var(--focus-outline-color) !important;
   }
 }
 
-/* Browser Container: No Border, a Glow in the Content Separator Color Instead */
-/* Firefox borders a single page on its top and sidebar side, which shifts the page by 1px.
-   Instead, glow 2px out on every side (spread 2px, blurred 2px) in that border's color:
-   outside the page, so it never covers web content. Split view pages get the same glow
-   (see above). Firefox: tabbrowser/content-area.css (.browserContainer). */
+/* Browser container: no border, and a glow in the content separator color instead */
+/* Firefox gives a single page a border at the top and on the sidebar's side, which moves the
+   page by 1px. Instead, the page glows 2px out on every side (a 2px spread, blurred 2px) in the
+   border's color. The glow is outside the page, so it doesn't cover web content. Split view
+   pages get the same glow (see above).
+   Firefox: tabbrowser/content-area.css (.browserContainer). */
 
 :root {
   --custom-content-glow-blur: 2px;
@@ -826,23 +872,23 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   box-shadow: var(--custom-content-glow) !important;
 }
 
-/* Find Bar: Translucent over the Window's Mica, Like the Sidebar Panel */
+/* Find bar: translucent over the window's Mica, like the sidebar panel */
 /* The find bar is already translucent (--toolbar-background-color), but its container paints
    the page area's color behind it. While the find bar shows, the container takes the sidebar
-   panel's tint instead (its text color at 7%) and the find bar none, so the bar shows the
-   Mica. Behind the page the container only shows before the page has painted.
-   The find bar gets [hidden] as it starts to close, then slides away over 150ms (none with
-   reduced motion): the container keeps the tint until then (measured: switched back at
-   ~200ms), or the transparent bar would show the page area's color while sliding. Opening
-   switches at once.
-   FRAGILE: 150ms is Firefox's find bar transition.
+   panel's tint instead (its text color at 7%) and the find bar has no background, so the Mica
+   shows through the bar. Behind the page, the container shows only until the page has painted.
+   Firefox gives the find bar [hidden] as it starts to close, then slides the bar away over 150ms
+   (with reduced motion, at once). The container keeps the tint until the bar is gone (measured:
+   it switched back after about 200ms); otherwise the transparent bar would show the page area's
+   color while it slides. Opening the find bar switches the tint at once.
+   FRAGILE: 150ms is Firefox's transition for the find bar.
    Firefox: findbar.css (`background-color: var(--toolbar-background-color)`,
    `transition-duration: 150ms`, [hidden] `transition-delay: 0s, 150ms`), browser-shared.css
-   (`.browserContainer > findbar`), tabbrowser/content-area.css (.browserContainer) */
+   (`.browserContainer > findbar`), tabbrowser/content-area.css (.browserContainer). */
 
-/* TEMPORARY, on trial: the container tinted whether the find bar shows or not (below). The
-   rules it replaces, the tint only while the find bar shows and kept until it has slid away,
-   are kept here to switch back to:
+/* TEMPORARY, on trial: the container is tinted whether or not the find bar shows (below). The
+   rules that this replaces are kept here so that they can be restored; they tint the container
+   only while the find bar shows and keep the tint until the bar has slid away:
 .browserContainer {
   transition: background-color 0s 150ms;
 
@@ -857,7 +903,8 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
 }
 */
 
-/* TEMPORARY, on trial: always tinted, so nothing changes as the find bar opens or closes */
+/* TEMPORARY, on trial: the container is always tinted, so its color doesn't change when the
+   find bar opens or closes. */
 .browserContainer {
   background-color: color-mix(in srgb, currentcolor 7%, transparent 93%) !important;
 }
@@ -866,12 +913,13 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   background-color: transparent !important;
 }
 
-/* Page Corners: 16px, the Radius of the 32px Round Buttons Next to Them */
-/* The page's rounded corner sits 4px from the round toolbar / sidebar buttons (32px, radius
-   16px); Firefox rounds it 12px (--border-radius-medium). Everything Firefox rounds to match
-   the page follows: the dimmed backdrop of tab dialogs (Firefox subtracts its 1px border,
-   gone here), the sidebar panel's top corners, and both split view pages (all four corners;
-   the unfocused one is also clipped to its corners). Tab dialogs keep their own 24px (below).
+/* Page corners: 16px, the radius of the 32px round buttons next to them */
+/* The page's rounded corner sits 4px from the round toolbar and sidebar buttons, which are 32px
+   with a 16px radius. Firefox rounds the corner by 12px (--border-radius-medium). Everything
+   that Firefox rounds to match the page follows the new radius: the dimmed backdrop of tab
+   dialogs (Firefox subtracts its 1px border, which is gone here), the sidebar panel's top
+   corners, and all four corners of both split view pages, where the unfocused page is also
+   clipped to its corners. Tab dialogs keep their own 24px corners (below).
    Firefox: tabbrowser/content-area.css (--content-area-start-radius, .dialogOverlay,
    .split-view-panel > .browserContainer), sidebar.css (--sidebar-box-start-*-radius). */
 
@@ -906,19 +954,20 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* The sidebar panel's corners, where Firefox rounds them (not when the launcher is hidden or
-   in fullscreen, where it sets them to 0) */
+/* The sidebar panel's corners, where Firefox rounds them. When the launcher is hidden or the
+   window is in fullscreen, Firefox sets them to 0 and so does this rule. */
 :root:not([inDOMFullscreen], [fullscreenNavToolboxHidden]) #sidebar-container:not([hidden]) ~ #sidebar-box {
   --sidebar-box-start-start-radius: var(--border-radius-large) !important;
   --sidebar-box-start-end-radius: var(--border-radius-large) !important;
 }
 
-/* Sidebar Panel: Translucent over the Window's Mica, No Border */
-/* The panel (bookmarks, history, extensions' and the AI chatbot's...) shows the window's
-   backdrop through a light tint: its text color at 7%, as an unselected pinned tab (so light
-   on a dark scheme, dark on a light one). The box paints it alone; the browser inside it,
-   which Firefox paints in the same color, is cleared, or the two would stack. No border:
-   Firefox draws 1px in --chrome-content-separator-color on three sides, which takes its 1px.
+/* Sidebar panel: translucent over the window's Mica, with no border */
+/* The panel (bookmarks, history, extensions' panels, the AI chatbot and others) shows the
+   window's backdrop through a light tint: its text color at 7%, as on an unselected pinned tab,
+   so the tint is light on a dark scheme and dark on a light one. Only the box paints the tint.
+   Firefox paints the browser inside it in the same color, and that color is cleared so that the
+   two don't stack. Firefox draws a 1px border in --chrome-content-separator-color on three
+   sides; the border is removed, and so is the 1px it takes.
    Firefox: sidebar.css (`#sidebar-box { background-color: var(--sidebar-background-color);
    border: var(--border-width) solid var(--chrome-content-separator-color) }`, and the same
    background on `#sidebar-box #sidebar`), tabbrowser/tabs.css (the unselected pinned tab's
@@ -932,17 +981,19 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   background-color: transparent !important;
 }
 
-/* Extensions' sidebars sit in a document of their own, which paints -moz-dialog over the
-   panel. (The extension's page inside it is its own; it paints what it likes.)
-   Firefox: webext-panels.xhtml, global-shared.css (`background-color: -moz-dialog`) */
+/* An extension's sidebar sits in a document of its own, which paints -moz-dialog over the
+   panel. The extension's page inside that document belongs to the extension and paints what it
+   likes.
+   Firefox: webext-panels.xhtml, global-shared.css (`background-color: -moz-dialog`). */
 #webextpanels-window {
   background-color: transparent !important;
 }
 
-/* The AI chatbot panel's top bar (the provider menu) paints its own background and a
-   separator under it, and its bottom bar (summarize this page) one above it.
-   FRAGILE: chat.html's #header and #footer.
-   Firefox: genai/chat.html and its stylesheet */
+/* The top bar of the AI chatbot panel (the provider menu) paints its own background and a
+   separator under itself, and its bottom bar (summarize this page) paints a separator above
+   itself.
+   FRAGILE: the #header and #footer of chat.html.
+   Firefox: genai/chat.html and its stylesheet. */
 @-moz-document url("chrome://browser/content/genai/chat.html") {
   #header {
     background-color: transparent !important;
@@ -954,16 +1005,16 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
   }
 }
 
-/* Menus and Panels: the System's Acrylic, as Context Menus Have */
-/* The bookmarks menu and the arrow panels (downloads, history, the app menu...) get the
-   acrylic Windows draws behind context menus. Firefox asks Windows for a popup's backdrop
-   (acrylic) only when its appearance is menupopup; nova draws these itself instead (24px
-   corners, a 4px shadow margin, an opaque background). Like context menus, they then leave
-   the shadow, border and corners to Windows, and take the system's Menu color over it (black
-   at 60% on a dark scheme), as context menus do.
+/* Menus and panels: the system's acrylic, as context menus have */
+/* The bookmarks menu and the arrow panels (downloads, history, the app menu and others) get the
+   acrylic that Windows draws behind context menus. Firefox asks Windows for a popup's acrylic
+   backdrop only when the popup's appearance is menupopup; nova draws these panels itself
+   instead, with 24px corners, a 4px shadow margin and an opaque background. With the menupopup
+   appearance they leave the shadow, the border and the corners to Windows, as context menus do,
+   and take the system's Menu color over the acrylic (black at 60% on a dark scheme).
    Firefox: menu.css (`menupopup { @media (-moz-windows-mica-popups) { appearance: auto;
    -moz-default-appearance: menupopup; ... } }`), popup.css (`--panel-background-color: Menu`),
-   layout/xul/nsMenuPopupFrame.cpp (SetMicaBackdrop when the appearance is menupopup) */
+   layout/xul/nsMenuPopupFrame.cpp (SetMicaBackdrop when the appearance is menupopup). */
 #BMB_bookmarksPopup,
 panel[type="arrow"] {
   appearance: auto !important;
@@ -972,28 +1023,30 @@ panel[type="arrow"] {
   --panel-box-shadow-margin: 0px !important;
   --panel-border-radius: 0px !important;
   --panel-background-color: Menu !important;
-  /* No fade-in: the opacity applies to what Firefox paints (the Menu color), not to the
-     acrylic, so they opened lighter and darkened over 0.18s. The slide moves the whole
-     window, acrylic and all: kept.
-     Firefox: popup.css (`.animatable-menupopup, panel[type="arrow"]`: transform, opacity) */
+  /* No fade-in. The opacity applies to what Firefox paints (the Menu color) and not to the
+     acrylic, so the panels opened lighter and darkened over 0.18s. The slide moves the whole
+     window, acrylic included, so it stays.
+     Firefox: popup.css (`.animatable-menupopup, panel[type="arrow"]`: transform, opacity). */
   opacity: 1 !important;
   transition-property: transform !important;
 }
 
-/* Library Window: over Mica, Like the Browser Window */
-/* The Library (history, bookmarks, downloads) only gets a backdrop from Windows with the
-   windowsmica attribute on its root, as the browser window has (AppWindow.cpp reads it when the
-   window opens, ChromeObserver.cpp when it changes). CSS can't add an attribute, so everything
-   here waits for it: without one the window keeps Firefox's look, where anything transparent
-   would show black or whatever is behind the window (measured). install/firefox.cfg
-   adds it when windows have Mica (task autoconfig:install). With it: the window, its toolbar
-   and the folder list (left) show the Mica; the main area (right: the history / bookmarks list
-   or the downloads list, and the details pane under them) is one block tinted like the sidebar
-   panel, its top left corner rounded, everything inside it transparent. No separators but the
-   one above the details pane.
-   Firefox: places/organizer.css (--organizer-* colors, #placesToolbar border-bottom,
-   #placesView > splitter border-inline-end, #downloadsListBox border), tree.css (treecol
-   background, the focus ring) */
+/* Library window: over Mica, like the browser window */
+/* The Library (history, bookmarks, downloads) gets a backdrop from Windows only when its root
+   has the windowsmica attribute, as the browser window's root has. AppWindow.cpp reads the
+   attribute when the window opens, and ChromeObserver.cpp reads it when it changes. CSS can't
+   add an attribute, so every rule here depends on it. Without the attribute the window keeps
+   Firefox's look, because anything transparent would show black or whatever is behind the
+   window (measured). install/firefox.cfg adds the attribute when windows have Mica (see
+   task autoconfig:install).
+   With the attribute, the window, its toolbar and the folder list on the left show the Mica.
+   The main area on the right (the history or bookmarks list, or the downloads list, and the
+   details pane under them) is one block tinted like the sidebar panel, with its top left corner
+   rounded and everything inside it transparent. The only separator is the one above the details
+   pane.
+   Firefox: places/organizer.css (the --organizer-* colors, #placesToolbar border-bottom,
+   #placesView > splitter border-inline-end, #downloadsListBox border), tree.css (the treecol
+   background, the focus ring). */
 @-moz-document url("chrome://browser/content/places/places.xhtml") {
   #places[windowsmica] {
     &,
@@ -1005,15 +1058,16 @@ panel[type="arrow"] {
     & #contentView {
       background-color: color-mix(in srgb, currentcolor 7%, transparent 93%) !important;
       border-start-start-radius: var(--border-radius-small) !important;
-      /* Clipped to that corner: a hovered or selected first row would cover it square */
+      /* The content is clipped to the rounded corner; a hovered or selected first row would
+         otherwise cover it with a square corner. */
       overflow: clip !important;
     }
 
-    /* The folder list's rows: hovered like an unselected pinned tab (its text color at 7%),
-       selected like a selected pinned tab (white at 20%, at 60% on a light scheme), the text
-       left as it is.
-       FRAGILE: copies of the unselected pinned tab's color-mix() (tabbrowser/tabs.css) and of
-       --tab-background-color-selected, which only the browser window has */
+    /* The rows of the folder list: a hovered row looks like an unselected pinned tab (its text
+       color at 7%), and a selected row looks like a selected pinned tab (white at 20%, or at 60%
+       on a light scheme). The text color stays as it is.
+       FRAGILE: these copy the unselected pinned tab's color-mix() (tabbrowser/tabs.css) and
+       --tab-background-color-selected, which only the browser window has. */
     & #placesList {
       --organizer-hover-background: color-mix(in srgb, currentcolor 7%, transparent 93%) !important;
       --organizer-selected-background: light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 20%)) !important;
@@ -1022,23 +1076,23 @@ panel[type="arrow"] {
       --organizer-focus-selected-color: currentColor !important;
     }
 
-    /* The main area's list (history, bookmarks): its selected rows keep their color when it
-       has the focus too, instead of turning the accent color.
-       Firefox: places/organizer.css (--organizer-focus-selected-*: the accent color,
-       --organizer-selected-*: gray, rgb(91, 91, 102) on a dark scheme) */
+    /* In the main area's list (history or bookmarks), selected rows keep their color while the
+       list has the focus, instead of turning to the accent color.
+       Firefox: places/organizer.css (--organizer-focus-selected-* is the accent color, and
+       --organizer-selected-* is gray, rgb(91, 91, 102) on a dark scheme). */
     & #placeContent {
       --organizer-focus-selected-background: var(--organizer-selected-background) !important;
       --organizer-focus-selected-color: var(--organizer-selected-color) !important;
     }
 
-    /* The downloads list's items: hovered and selected in the same colors as the history list's
-       rows, focused or not, square. Firefox gives them no hover; selected, unfocused
-       they took the system's -moz-cellhighlight (the accent color here, rgb(0, 221, 255)
-       measured), focused a Windows 7 style light blue gradient with white bevels, a 1px blue
-       outline and 6px corners.
+    /* Items in the downloads list use the same hover and selection colors as the rows of the
+       history list, with or without the focus, and have square corners. Firefox gives them no
+       hover color. A selected item without the focus took the system's -moz-cellhighlight
+       (the accent color here, measured as rgb(0, 221, 255)); with the focus it got a light blue
+       gradient in the style of Windows 7, with white bevels, a 1px blue outline and 6px corners.
        Firefox: richlistbox.css (`richlistitem[selected]`), downloads/allDownloadsView.css
        (`#downloadsListBox:focus > richlistitem[selected]`), places/organizer.css
-       (--organizer-hover-*) */
+       (--organizer-hover-*). */
     & #downloadsListBox > richlistitem {
       border-radius: 0 !important;
 
@@ -1054,10 +1108,10 @@ panel[type="arrow"] {
       }
     }
 
-    /* No dotted focus ring round the current row, in the folder list or the main area's: the
-       selected one already stands out.
+    /* No dotted focus ring around the current row, in the folder list or in the main area's
+       list, because the selected row already stands out.
        Firefox: tree.css (`treechildren::-moz-tree-row(current, focus) { outline:
-       var(--default-focusring) }`) */
+       var(--default-focusring) }`). */
     & :is(#placesList, #placeContent) treechildren::-moz-tree-row(current, focus) {
       outline: none !important;
     }
@@ -1066,8 +1120,8 @@ panel[type="arrow"] {
       background-color: transparent !important;
     }
 
-    /* No separators under the toolbar, between the lists (the splitter keeps its 3px to drag)
-       and round the downloads list */
+    /* No separators under the toolbar, between the lists or around the downloads list. The
+       splitter between the lists keeps its 3px, so it can still be dragged. */
     & #placesToolbar {
       border-bottom: none !important;
     }
@@ -1082,23 +1136,23 @@ panel[type="arrow"] {
   }
 }
 
-/* Page Info Window: over Mica, Like the Library; Pill Tabs and Buttons */
-/* Page Info gets a backdrop from Windows with windowsmica on its root, as the Library;
-   install/firefox.cfg adds it when windows have Mica, and everything here waits for it
-   (without it, the transparent parts would show black or what's behind the window). With it:
-   the window and its row of tabs show the Mica, no line under the tabs; the panels below are
-   one block tinted like the sidebar panel, the lists and boxes in them transparent (column
-   headers included), their borders kept. The lists' selected rows as in the Library's: gray,
-   focused or not, with no dotted focus ring.
-   FRAGILE: the selection colors, copied from the Library's organizer.css
+/* Page Info window: over Mica, like the Library, with pill tabs and buttons */
+/* Like the Library, Page Info gets a backdrop from Windows when its root has windowsmica.
+   install/firefox.cfg adds the attribute when windows have Mica, and the rules in the
+   [windowsmica] block depend on it; without it, the transparent parts would show black or
+   whatever is behind the window. With it, the window and its row of tabs show the Mica, with no
+   line under the tabs. The panels below form one block tinted like the sidebar panel, and the
+   lists and boxes in them are transparent, column headers included, with their borders kept.
+   Selected rows in the lists look like the Library's: gray, with or without the focus, and
+   without a dotted focus ring.
+   FRAGILE: the selection colors are copied from the Library's organizer.css
    (--organizer-selected-background, --organizer-color), which Page Info doesn't have.
-   Firefox: pageInfo.css (`#topBar { border-bottom: 1px solid ThreeDShadow;
-   background-color: Field }`, `#imagecontainerbox, #permList { background: Field }`),
-   global.css (the root's -moz-dialog), tree/tree.css (`tree { background-color: Field }`,
-   `treecol { background-color: -moz-colheader }`, `.tree-columnpicker-button { background-color:
-   -moz-ColHeader }`, `::-moz-tree-row(multicol, odd) {
-   background-color: -moz-oddtreerow }`, the selected rows' SelectedItem and
-   -moz-cellhighlight, the focus ring) */
+   Firefox: pageInfo.css (`#topBar { border-bottom: 1px solid ThreeDShadow; background-color:
+   Field }`, `#imagecontainerbox, #permList { background: Field }`), global.css (the root's
+   -moz-dialog), tree/tree.css (`tree { background-color: Field }`, `treecol { background-color:
+   -moz-colheader }`, `.tree-columnpicker-button { background-color: -moz-ColHeader }`,
+   `::-moz-tree-row(multicol, odd) { background-color: -moz-oddtreerow }`, the selected rows'
+   SelectedItem and -moz-cellhighlight, the focus ring). */
 @-moz-document url("chrome://browser/content/pageinfo/pageInfo.xhtml") {
   #main-window[windowsmica] {
     &,
@@ -1118,12 +1172,13 @@ panel[type="arrow"] {
       background-color: transparent !important;
     }
 
-    /* The permissions list was drawn as a native list box, its own opaque background with
-       rounded corners whatever its background-color (captured): drawn by CSS instead, its 1px
-       border square like the lists'. Its rows' hover as the lists' rows' (an opaque -moz-dialog
-       block on a transparent list otherwise).
+    /* Firefox draws the permissions list as a native list box, which has its own opaque
+       background with rounded corners whatever its background-color is (seen on a capture).
+       The list is drawn by CSS instead, with a 1px border like the other lists; its corners are
+       set further down. A hovered row looks like a hovered row in the other lists; otherwise it
+       would be an opaque -moz-dialog block on a transparent list.
        Firefox: pageInfo.css (`#permList { appearance: auto; -moz-default-appearance: listbox }`,
-       `.permission:hover { background-color: -moz-dialog }`) */
+       `.permission:hover { background-color: -moz-dialog }`). */
     & #permList {
       appearance: none !important;
     }
@@ -1132,12 +1187,12 @@ panel[type="arrow"] {
       background-color: hsla(0, 0%, 50%, 0.15) !important;
     }
 
-    /* Odd rows' stripes at 20%, as the about: pages' tables' (userContent.css). Being
-       !important and more specific (two properties), the stripe hid Firefox's hover on odd
-       rows (seen in the media list), and would beat the selection below: both set again for
-       odd rows, the selection last.
+    /* The stripes on odd rows are at 20%, as in the tables of about: pages (userContent.css).
+       Because the stripe rule is !important and more specific (it names two properties), it hid
+       Firefox's hover color on odd rows (seen in the media list) and would win over the
+       selection color below. Both are set again for odd rows, with the selection last.
        Firefox: tree/tree.css (`::-moz-tree-row(hover) { background-color:
-       hsla(0, 0%, 50%, 0.15) }`) */
+       hsla(0, 0%, 50%, 0.15) }`). */
     & treechildren::-moz-tree-row(multicol, odd) {
       background-color: color-mix(in srgb, -moz-oddtreerow 20%, transparent) !important;
     }
@@ -1161,16 +1216,18 @@ panel[type="arrow"] {
     }
   }
 
-  /* The row of tabs: pills of a 16px icon and the label side by side, centered together,
-     32px high, sharing the row's width evenly 8px apart, 8px from the window's edges; hovered like an unselected pinned tab (its text color at 7%),
-     selected like a selected pinned tab (white at 20%, at 60% on a light scheme). The icons
-     Firefox's own line icons, in the text color, for its 2008 sprite.
-     FRAGILE: copies of the unselected pinned tab's color-mix() (tabbrowser/tabs.css) and of
+  /* The row of tabs: each tab is a 32px high pill with a 16px icon and the label side by side,
+     centered together. The pills share the row's width evenly, 8px apart and 8px from the
+     window's edges. A hovered tab looks like an unselected pinned tab (its text color at 7%),
+     and the selected tab looks like a selected pinned tab (white at 20%, or at 60% on a light
+     scheme). The icons are Firefox's own line icons in the text color, in place of its sprite
+     from 2008.
+     FRAGILE: these copy the unselected pinned tab's color-mix() (tabbrowser/tabs.css) and
      --tab-background-color-selected, which only the browser window has.
      Firefox: pageInfo.css (`#viewGroup .radio-icon { background-image:
-     url("chrome://browser/skin/pageInfo.png") }`, its positions, `#viewGroup { padding-inline-start:
-     10px }`, `#topBar { padding-inline-start: 10px }`, the radios' padding and colors),
-     content/pageinfo/pageInfo.css (`.radio-label-box { flex-direction: column }`) */
+     url("chrome://browser/skin/pageInfo.png") }` and its positions, `#viewGroup {
+     padding-inline-start: 10px }`, `#topBar { padding-inline-start: 10px }`, the radios' padding
+     and colors), content/pageinfo/pageInfo.css (`.radio-label-box { flex-direction: column }`). */
   #viewGroup {
     gap: 8px !important;
     padding: 8px !important;
@@ -1197,7 +1254,7 @@ panel[type="arrow"] {
       background-color: light-dark(oklch(1 0 0 / 60%), oklch(1 0 0 / 20%)) !important;
     }
 
-    /* The keyboard focus ring on the pill, not on the box inside it */
+    /* The keyboard focus ring goes on the pill, not on the box inside it. */
     #viewGroup:focus-visible > &[focused='true'] {
       outline: var(--focus-outline) !important;
       outline-offset: var(--focus-outline-offset) !important;
@@ -1220,10 +1277,10 @@ panel[type="arrow"] {
       image-rendering: auto !important;
     }
 
-    /* Its own width, so the icon and the label sit centered together: the label grows to fill
-       the pill (xul.css's `[flex="1"] { flex: 1 1 0% !important }`, which a user sheet can't
-       override), up to its max-width.
-       Firefox: radio.js (the label's flex="1") */
+    /* The label keeps its own width so that the icon and the label are centered together. The
+       label grows to fill the pill because of xul.css's `[flex="1"] { flex: 1 1 0% !important }`,
+       which a user sheet can't override, but it can't grow past its max-width.
+       Firefox: radio.js (the label's flex="1"). */
     & .radio-label {
       max-width: max-content !important;
       margin: 0 !important;
@@ -1246,12 +1303,13 @@ panel[type="arrow"] {
     --custom-page-info-icon: url('chrome://global/skin/icons/security.svg');
   }
 
-  /* The lists (the meta tags, the media, the permissions) and the media preview with 8px
-     corners, their contents clipped to them: the column headers, the rows, the scrollbar and
-     the image would cover them square. The trees scroll inside themselves, so clipping them
-     hides nothing; the permissions list and the preview already clip (overflow: auto).
+  /* The lists (meta tags, media, permissions) and the media preview have 8px corners, and their
+     contents are clipped to them; otherwise the column headers, the rows, the scrollbar and the
+     image would cover the corners with square ones. The trees scroll inside themselves, so the
+     clip hides nothing in them, and the permissions list and the preview already clip
+     (overflow: auto).
      Firefox: tree/tree.css (`tree { border: 1px solid ThreeDShadow }`), pageInfo.css (#permList,
-     #imagecontainerbox) */
+     #imagecontainerbox). */
   :is(tree, #permList, #imagecontainerbox) {
     border-radius: var(--border-radius-small) !important;
   }
@@ -1260,13 +1318,13 @@ panel[type="arrow"] {
     overflow: clip !important;
   }
 
-  /* nova's button colors, as on the settings page: this window matches -moz-native-theme, so
-     Firefox gives it the system's accent color and plain outlines instead (its browser-theme
-     tokens skip native-themed windows). Set on the root, where --button-border is made from
-     --button-border-color.
-     FRAGILE: copies of nova's browser-theme button and accent tokens.
-     Firefox: design-system/tokens-platform.css (tokens-foundation-nova's AccentColor,
-     tokens-browser-theme-nova's `@media not ((forced-colors) or (-moz-native-theme))`) */
+  /* nova's button colors, as on the settings page. This window matches -moz-native-theme, so
+     Firefox gives it the system's accent color and plain outlines instead, because its
+     browser-theme tokens skip windows with the native theme. The colors are set on the root,
+     where --button-border is built from --button-border-color.
+     FRAGILE: these copy nova's browser-theme tokens for buttons and the accent color.
+     Firefox: design-system/tokens-platform.css (AccentColor in tokens-foundation-nova, and
+     `@media not ((forced-colors) or (-moz-native-theme))` in tokens-browser-theme-nova). */
   #main-window {
     --color-accent-primary: light-dark(var(--color-violet-50), var(--color-violet-30)) !important;
     --color-accent-primary-hover: light-dark(var(--color-violet-60), var(--color-violet-20)) !important;
@@ -1287,9 +1345,9 @@ panel[type="arrow"] {
     --button-text-color: light-dark(var(--color-violet-90), var(--color-gray-0)) !important;
   }
 
-  /* Each panel's main action filled, as moz-button type="primary": saving the media, viewing
-     the certificate. The rest stay outlined.
-     Firefox: moz-button.css (`:host([type~="primary"])`), pageInfo.xhtml (the buttons) */
+  /* The main action of each panel is a filled button, like moz-button type="primary": saving
+     the media and viewing the certificate. The other buttons stay outlined.
+     Firefox: moz-button.css (`:host([type~="primary"])`), pageInfo.xhtml (the buttons). */
   :is(#imagesaveasbutton, #mediasaveasbutton, #security-view-cert) {
     --button-background-color: var(--button-background-color-primary);
     --button-background-color-hover: var(--button-background-color-primary-hover);
@@ -1298,21 +1356,25 @@ panel[type="arrow"] {
     border-color: transparent !important;
   }
 
-  /* Everything 8px from the panels' edges and 8px apart, as the tabs are from the window's
-     (they were 3px to 29px apart, 13px to 16px from the edges): the deck's padding is 8px less
-     what touches it, 4px above and below; the blocks get 4px above and below each, so two
-     meet 8px apart. The inline edges: the deck's padding is 8px less the inline margin every
-     label and description has, and the lists, the media preview and the buttons get that same
-     margin on the edge side for their own; buttons keep 5px on the other side (8px between
-     two). The tables' rows already have 1px above and 4px below their labels and fields: the
-     tables get the 3px that makes 4px above, nothing below. The media list's splitter, still
-     draggable, is the 4px under the list. Lines of text inside a block keep their spacing.
+  /* Everything sits 8px from the panels' edges and 8px apart, as the tabs sit 8px from the
+     window's edges. Firefox's spacing runs from 3px to 29px between blocks and from 13px to 16px
+     from the edges.
+     Vertically, the deck's padding is 8px minus what touches it, which is 4px above and below.
+     Each block gets 4px above and below, so two blocks end up 8px apart. The rows of the tables
+     already have 1px above and 4px below their labels and fields, so the tables get the 3px
+     that makes 4px above and nothing below. The splitter under the media list, which can still
+     be dragged, is the list's 4px below. Lines of text inside a block keep their spacing.
+     Horizontally, the deck's padding is 8px minus the inline margin that every label and
+     description has. The lists, the media preview and the buttons get the same margin on the
+     side facing the edge in place of their own, and buttons keep 5px on the other side, so two
+     buttons are 8px apart.
      Firefox: pageInfo/pageInfo.css (`#mainDeck { padding: 10px }`, `th > label, td > input {
-     margin-block: 1px 4px }`, `.table-split-column { margin-block: 1px 4px }`), global-shared.css (`xul|label { margin-block:
-     var(--space-xxsmall); margin-inline: var(--space-xsmall) }`), pageInfo.css (`tree, #permList,
-     #imagecontainerbox { margin: 0.5em }`, `#imagetree { margin-block: 2px 0 }`, the tables'
-     bottom margins, `#hostText { margin-top: 1px }`), button.css (`button { margin: 1px 5px 2px }`),
-     pageInfo.xhtml (a 6px separator under the general table) */
+     margin-block: 1px 4px }`, `.table-split-column { margin-block: 1px 4px }`), global-shared.css
+     (`xul|label { margin-block: var(--space-xxsmall); margin-inline: var(--space-xsmall) }`),
+     pageInfo.css (`tree, #permList, #imagecontainerbox { margin: 0.5em }`, `#imagetree {
+     margin-block: 2px 0 }`, the tables' bottom margins, `#hostText { margin-top: 1px }`),
+     button.css (`button { margin: 1px 5px 2px }`), pageInfo.xhtml (a 6px separator under the
+     general table) */
   #mainDeck {
     padding: 4px calc(8px - var(--space-xsmall)) !important;
   }
@@ -1334,13 +1396,13 @@ panel[type="arrow"] {
     margin-block: 4px !important;
   }
 
-  /* The site's address is taller than its label: the label centered on it */
+  /* The site's address is taller than its label, so the label is centered on it. */
   #permHostBox {
     align-items: center !important;
   }
 
-  /* A button in a table row sits in the row's cell like its text, the cell's 1px above and 4px
-     below being the row's spacing */
+  /* A button in a table row sits in the row's cell like the text does; the cell's 1px above and
+     4px below make the row's spacing. */
   #mainDeck .table-split-column > button {
     margin-block: 0 !important;
   }
@@ -1358,25 +1420,26 @@ panel[type="arrow"] {
     height: 4px !important;
   }
 
-  /* The last paragraph's own 4px below, when the security panel is scrolled to its end */
+  /* The last paragraph's 4px below, for when the security panel is scrolled to its end */
   #security-technical-certificate-transparency {
     margin-block-end: 4px !important;
   }
 
-  /* Help at the bottom of every panel: the others' lists grow to fill the window, pushing it
-     down, but the security panel has nothing that grows, so it sat right under the text in a
-     window made taller on another panel.
-     Firefox: pageInfo.xhtml (`<hbox pack="end"><button class="help-button"/></hbox>` last in
-     each panel) */
+  /* Help sits at the bottom of every panel. In the other panels the lists grow to fill the
+     window and push Help down, but nothing grows in the security panel, so Help sat right under
+     the text when the window had been made taller on another panel.
+     Firefox: pageInfo.xhtml (`<hbox pack="end"><button class="help-button"/></hbox>`, last in
+     each panel). */
   #mainDeck > vbox > hbox:has(> .help-button) {
     margin-block-start: auto !important;
   }
 
-  /* The security panel scrolls when the window is too short for it (it was cut off), Help
-     staying at the bottom: taken out to the window's bottom edge where the panel's own Help row
-     was (the deck's padding above), the panel ending above it (Help's height and its 4px above
-     and below). Hidden with the panel, whose visibility it inherits.
-     Firefox: xul.css (`deck > *:not(.deck-selected) { visibility: hidden }`) */
+  /* The security panel scrolls when the window is too short for it; before, it was cut off.
+     Help stays at the bottom: its row moves to the window's bottom edge, at the place of the
+     panel's own Help row (within the deck's padding), and the panel ends above it, leaving room
+     for Help's height and its 4px above and below. The row inherits the panel's visibility, so
+     it hides with the panel.
+     Firefox: xul.css (`deck > *:not(.deck-selected) { visibility: hidden }`). */
   #securityPanel {
     overflow-y: auto !important;
     margin-block-end: calc(var(--button-min-height) + 2 * 4px) !important;
@@ -1387,16 +1450,18 @@ panel[type="arrow"] {
     }
   }
 
-  /* The permissions' names semibold as the other headings (Meta, Website Identity...), not bold
+  /* The names of the permissions are semibold, like the other headings (Meta, Website
+     Identity and the rest), instead of bold.
      Firefox: pageInfo.css (`.permissionLabel { font-weight: var(--font-weight-bold) }`),
-     global-shared.css (`.header { font-weight: var(--font-weight-semibold) }`) */
+     global-shared.css (`.header { font-weight: var(--font-weight-semibold) }`). */
   .permissionLabel {
     font-weight: var(--font-weight-semibold) !important;
   }
 
-  /* Buttons as Firefox's own (moz-button's default: its variables, which this window has): no
-     native square box. Not the trees' column pickers, which are part of the column headers.
-     Firefox: global.css (the XUL button's native appearance), moz-button.css */
+  /* Buttons look like Firefox's own moz-button in its default type, using its variables, which
+     this window has, instead of a native square box. The trees' column pickers keep Firefox's
+     look, because they're part of the column headers.
+     Firefox: global.css (the XUL button's native appearance), moz-button.css. */
   button:not(.tree-columnpicker-button) {
     appearance: none !important;
     min-height: var(--button-min-height) !important;
@@ -1415,7 +1480,7 @@ panel[type="arrow"] {
       background-color: var(--button-background-color-active) !important;
     }
 
-    /* Firefox grays a disabled button's text, which the color above overrides */
+    /* Firefox grays the text of a disabled button, but the color above overrides that. */
     &[disabled] {
       opacity: var(--button-opacity-disabled) !important;
     }
@@ -1431,12 +1496,12 @@ panel[type="arrow"] {
   }
 }
 
-/* Tab dialogs: 4px below the page's top edge, like the confirmation hint (Firefox pulls them
-   5px up, over the toolbar's edge), still centered. Their corners stay Firefox's 24px
-   (--dialog-border-radius), the radius of its buttons inside them, rather than 12px
-   concentric with the page's corner: they don't reach the corner anyway. No 0.5px outline: a
-   single device pixel of the text color at 24% over the dimmed page, which didn't show on a
-   dark scheme; the background and the shadow already set them apart.
+/* Tab dialogs sit 4px below the page's top edge and stay centered; Firefox pulls them 5px up,
+   over the toolbar's edge. Their corners keep Firefox's 24px (--dialog-border-radius), the
+   radius of the buttons inside them, instead of 12px concentric with the page's corner, because
+   the dialogs don't reach the corner. Firefox's 0.5px outline is removed: it's a single device
+   pixel of the text color at 24% over the dimmed page, and it didn't show on a dark scheme. The
+   background and the shadow already set the dialogs apart.
    Firefox: tabbrowser/content-area.css (`.dialogOverlay > .dialogBox { margin-top: -5px }`,
    `.dialogBox { border-radius: var(--dialog-border-radius); outline: 0.5px solid
    var(--dialog-border-color) }`). */
@@ -1445,15 +1510,17 @@ panel[type="arrow"] {
   outline: none !important;
 }
 
-/* Tab dialogs frosted: Firefox's background at 60% (as dark as the context menus' Menu color
-   over their acrylic, and the Screenshots buttons in userContent.css) over a 16px blur of the
-   dimmed page; at 80%, as the new tab's cards, the blur hardly showed. The dialog's document (in a frame inside the box) paints its own opaque
-   background over the box's; Firefox marks every document a tab dialog loads with `subdialog`
-   on its root, so that background goes for all of them. Also the pages' own prompts (alert(),
-   leave this page?), which Firefox places differently.
+/* Tab dialogs are frosted: Firefox's background at 60% over a 16px blur of the dimmed page.
+   That's as dark as the Menu color over the context menus' acrylic, and the same as the
+   Screenshots buttons in userContent.css; at 80%, as on the new tab's cards, the blur hardly
+   showed. The dialog's document, in a frame inside the box, paints its own opaque background
+   over the box's. Firefox marks every document that a tab dialog loads with `subdialog` on its
+   root, so that background is removed for all of them. This also covers the pages' own prompts
+   (alert() and "leave this page?"), which Firefox places differently.
    Firefox: tabbrowser/content-area.css (`.dialogBox { background-color:
    var(--dialog-background-color) }`), SubDialog.sys.mjs (the subdialog attribute),
-   global-shared.css and the dialogs' own sheets (the root's -moz-dialog or canvas background) */
+   global-shared.css and the dialogs' own sheets (the root's -moz-dialog or canvas
+   background). */
 .dialogOverlay > .dialogBox:not(.spotlightBox) {
   background-color: color-mix(in srgb, var(--dialog-background-color) 60%, transparent) !important;
   backdrop-filter: blur(16px) !important;
@@ -1463,15 +1530,15 @@ panel[type="arrow"] {
   background-color: transparent !important;
 }
 
-/* The Screenshots panel at the page's top right (save visible / save full page) frosted the
-   same way: the popups' color at 60% over a 16px blur. Not a popup but an element over the
-   page, so no acrylic of its own; its background is set on its shadow host, which a user sheet
-   reaches as the element itself. Placed 8px inside the page's top right corner (Firefox: 8px
-   above the page's top edge, over the toolbar, and 10px from its right edge), from the empty
-   box Firefox puts at that corner.
+/* The Screenshots panel at the page's top right (save visible, save full page) is frosted the
+   same way: the popups' color at 60% over a 16px blur. It's an element over the page rather
+   than a popup, so it has no acrylic of its own. Firefox sets its background on its shadow
+   host, which a user sheet reaches as the element itself. The panel sits 8px inside the page's
+   top right corner, placed from the empty box that Firefox puts at that corner; Firefox puts it
+   8px above the page's top edge, over the toolbar, and 10px from the right edge.
    Firefox: screenshots/screenshots-buttons.css (`:host { top: -8px; inset-inline-end: 10px;
    background-color: var(--panel-background-color) }`), browser.xhtml
-   (#screenshotsPagePanelTemplate) */
+   (#screenshotsPagePanelTemplate). */
 screenshots-buttons {
   top: 8px !important;
   inset-inline-end: 8px !important;

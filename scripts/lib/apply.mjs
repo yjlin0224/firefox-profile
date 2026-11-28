@@ -1,4 +1,4 @@
-// After a sync: reload in the running Firefox what changed, if its Browser Toolbox is open.
+// After a sync, reloads what changed in the running Firefox, if its Browser Toolbox is open.
 import path from 'node:path'
 import { findRdpPort } from './rdp.mjs'
 import { reloadChrome, reloadContent } from './reload.mjs'

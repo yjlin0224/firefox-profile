@@ -1,6 +1,6 @@
-// The new tab's saved wallpapers: wallpaper/library/ in the profile, files named
-// v1-<type>-<theme>-<position>-<number>-<uuid> (no extension); the applied one is named by the
-// pref newtabWallpapers.customWallpaper.uuid.
+// The new tab's saved wallpapers, in the profile's wallpaper/library/, with files named
+// v1-<type>-<theme>-<position>-<number>-<uuid> and no extension. The pref
+// newtabWallpapers.customWallpaper.uuid names the applied wallpaper.
 // Firefox: newtab's lib/Wallpapers/WallpaperFileNames.mjs.
 import fs from 'node:fs'
 import path from 'node:path'
@@ -44,7 +44,7 @@ export function readLibrary(prof) {
   return { library, prefsFile, applied, wallpapers }
 }
 
-// The image format from the file's first bytes, as an extension
+// The image format that the file's first bytes show, as an extension
 export function imageExtension(file) {
   const fd = fs.openSync(file, 'r')
   const head = Buffer.alloc(16)

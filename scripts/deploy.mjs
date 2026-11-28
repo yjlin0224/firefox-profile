@@ -1,5 +1,5 @@
-// Deploys the repo's profile/ to the profile in .env (folders mirrored, files copied), then reloads the
-// changed stylesheets in the running Firefox if its Browser Toolbox is open.
+// Deploys the repo's profile/ to the profile in .env, mirroring folders and copying files, then
+// reloads the changed stylesheets in the running Firefox if its Browser Toolbox is open.
 // Usage: node scripts/deploy.mjs [--no-reload] [--port N]
 import { profile } from './lib/config.mjs'
 import { describe, syncProfile } from './lib/sync.mjs'

@@ -1,19 +1,22 @@
-// Checks user.js. Order is left alone (it's grouped by hand).
+// Checks user.js. It leaves the order alone, because the file is grouped by hand.
 //
-// Offline: every line is blank, a // comment, or `user_pref("name", value);` with an optional
-// trailing // comment; values are booleans, 32-bit integers or strings; no pref is set twice;
-// spacing is canonical (--fix rewrites it: `user_pref("name", value); // comment`).
+// Offline, it checks that every line is blank, a // comment, or `user_pref("name", value);`
+// with an optional trailing // comment; that the values are booleans, 32-bit integers or
+// strings; that no pref is set twice; and that the spacing is canonical. --fix rewrites the
+// spacing to `user_pref("name", value); // comment`.
 //
-// Online (when the profile's Firefox has the Browser Toolbox open; --offline skips it):
+// Online, when the profile's Firefox has the Browser Toolbox open (--offline skips this), it
 // compares each pref with the running Firefox:
-//   error  type differs from Firefox's (Firefox ignores the line)
-//   warn   Firefox currently has another value (changed since startup, or something
-//          overrides user.js: e.g. a profile group's shared prefs, a policy, a lock)
-//   info   no default value in Firefox (obsolete, or only read by code: check before removing)
-//   info   same as Firefox's default (redundant, unless it's pinned on purpose)
+//   error  the type differs from Firefox's, so Firefox ignores the line
+//   warn   Firefox currently has another value: it changed since startup, or something
+//          overrides user.js, such as a profile group's shared prefs, a policy or a lock
+//   info   Firefox has no default value: the pref is obsolete or only read by code, so check
+//          before removing it
+//   info   the value is Firefox's default, so the line is redundant unless it pins the value
+//          on purpose
 //
 // Usage: node scripts/userjs-check.mjs [--fix] [--offline] [--port N]
-// Exit code 1 on errors or (without --fix) spacing to fix.
+// The exit code is 1 on errors, and, without --fix, when the spacing needs fixing.
 import fs from 'node:fs'
 import { profile, repoUserJs } from './lib/config.mjs'
 import { Rdp, findRdpPort } from './lib/rdp.mjs'

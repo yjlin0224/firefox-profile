@@ -1,14 +1,16 @@
-// Writes the generated parts of profile/chrome/selected-tab-border.css: the selected tab's
-// turning gradient border repeats one formula per color stop, so they're written here, between
-// `/* generated: <name> ... */` and `/* end generated: <name> */` comments; everything else in
-// the file (the rules' other declarations, the comments explaining the math) is by hand.
-// The regions: the conic gradient's stops, their projections (p), their places at rest on a
-// stadium and on a circle (d), each point moved along the ring (s, q), and the @property
-// registrations of all of these.
+// Writes the generated parts of profile/chrome/selected-tab-border.css. The selected tab's
+// turning gradient border repeats one formula for each color stop, so this script writes those
+// parts, between `/* generated: <name> ... */` and `/* end generated: <name> */` comments. The
+// rest of the file (the rules' other declarations and the comments that explain the math) is
+// written by hand.
+// The generated regions are the conic gradient's stops, their projections (p), their places at
+// rest on a stadium and on a circle (d), each point moved along the ring (s, q), and the
+// @property registrations of all of these.
 //
 // Usage: node scripts/ring-generate.mjs [colors]
-//   colors: how many evenly spaced colors make up the transition, 9 by default (8 steps).
-//   Rewrites the file in place; run `task deploy` (or keep `task watch` running) after.
+//   colors: how many evenly spaced colors make up the transition; 9 by default (8 steps).
+//   The script rewrites the file in place. Run `task deploy` afterwards, or keep `task watch`
+//   running.
 import fs from 'node:fs'
 import path from 'node:path'
 import { repoChromeDir } from './lib/config.mjs'
@@ -24,7 +26,7 @@ const ks = [...Array(N + 1).keys()]
 const I = (n) => ' '.repeat(n)
 const v = (name) => `var(--custom-ring-${name})`
 
-// The point at distance s along the centerline: five stretches, each clamped to its length
+// The point at distance s along the centerline, from five stretches, each clamped to its length
 const capRight = (s) => `clamp(0px, ${s} - ${v('c')}, pi * ${v('r')}) / ${v('r')}`
 const capLeft = (s) =>
   `clamp(0px, ${s} - 3 * ${v('c')} - pi * ${v('r')}, pi * ${v('r')}) / ${v('r')}`
@@ -45,7 +47,7 @@ const color = (k) =>
       : `color-mix(in srgb, var(--tab-border-color-selected-trailing) ${+((100 * k) / N).toFixed(4)}%, var(--tab-border-color-selected-leading))`
 const relative = (q) => `mod(${v('q-' + q)} - ${v('q-ref')}, 360deg)`
 const points = ['ref', ...ks.map((k) => 'a' + k), ...[...ks].reverse().map((k) => 'b' + k)]
-// Registered in plain order (the gradient lists the bottom side backwards)
+// Registered in plain order; the gradient lists the bottom side backwards
 const registered = ['ref', ...ks.map((k) => 'a' + k), ...ks.map((k) => 'b' + k)]
 
 const regions = {

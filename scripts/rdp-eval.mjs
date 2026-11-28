@@ -1,11 +1,12 @@
-// Evaluates JavaScript in the profile's running Firefox over the Browser Toolbox's RDP server:
-// in the parent (chrome) process by default, in a tab with --tab <url substring> (page
-// privileges), or in a content process with --pid <os pid> (chrome privileges; there,
-// `BrowsingContext` and `InspectorUtils` come from `Cu.getGlobalForObject(Services)`).
+// Evaluates JavaScript in the profile's running Firefox through the Browser Toolbox's RDP
+// server. By default it runs in the parent (chrome) process; with --tab <url substring> it runs
+// in that tab, with page privileges; with --pid <os pid> it runs in that content process, with
+// chrome privileges, where `BrowsingContext` and `InspectorUtils` have to be taken from
+// `Cu.getGlobalForObject(Services)`.
 //
 // Usage: node scripts/rdp-eval.mjs [--port N] [--tab URL] [--pid PID] [--raw] <file.js | expression>
 //   A file name is looked up as given, then in scripts/browser/. `__OUT_DIR__` in the code
-//   becomes the absolute path of scripts/out/ (as a string literal), where scripts write images.
+//   becomes the absolute path of scripts/out/, as a string literal; scripts write images there.
 import fs from 'node:fs'
 import path from 'node:path'
 import { browserScriptsDir, outDir, profile } from './lib/config.mjs'

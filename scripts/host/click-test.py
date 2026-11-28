@@ -1,5 +1,6 @@
-# Real OS-level clicks across the boundary of two tabs; after each click ask Firefox (RDP)
-# which tab got selected. Restores the cursor position and the originally selected tab.
+# Clicks at the OS level across the boundary between two tabs, and after each click asks Firefox
+# (through RDP) which tab got selected. Restores the cursor position and the tab that was
+# selected at the start.
 # Run `task eval -- click-setup.js` first (it writes scripts/out/click-points.json).
 # Usage: python -I scripts/host/click-test.py   (or `task click-test`)
 import ctypes, json, os, subprocess, sys, time
@@ -9,7 +10,7 @@ SCRIPTS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(SCRIPTS, "out")
 user32 = ctypes.windll.user32
 try:
-    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # per-monitor DPI aware: physical pixels
+    ctypes.windll.shcore.SetProcessDpiAwareness(2)  # Per-monitor DPI awareness: physical pixels
 except Exception:
     user32.SetProcessDPIAware()
 

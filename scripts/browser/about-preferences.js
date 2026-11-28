@@ -1,16 +1,18 @@
-// Reads about:preferences' structure for scripts/about-preferences.mjs: every pane, group and
-// setting with the prefs it writes, and those prefs' default and current values. Returns JSON.
+// Reads the structure of about:preferences for scripts/about-preferences.mjs: every pane, group
+// and setting with the prefs it writes, and the default and current values of those prefs. It
+// returns JSON.
 //
-// The settings pages are built from config objects (Firefox: browser/components/preferences/
-// config/*.mjs, registered with SettingGroupManager / SettingPaneManager); each item is a
-// Setting (toolkit/content/preferences/Preferences.js) with an optional `pref`, `get`/`set`
-// converting between the pref and the control, and `deps` on other Settings. A Setting's `set`
-// writes other prefs through `deps.<id>.value = …`; those are followed here by reading the
-// functions' source.
+// The settings pages are built from config objects (in Firefox,
+// browser/components/preferences/config/*.mjs, registered with SettingGroupManager and
+// SettingPaneManager). Each item is a Setting (toolkit/content/preferences/Preferences.js) with
+// an optional `pref`, a `get` and a `set` that convert between the pref and the control, and
+// `deps` on other Settings. A Setting's `set` writes other prefs through
+// `deps.<id>.value = …`, and this script follows those writes by reading the functions' source.
 //
-// Opens about:preferences in a temporary background tab (marked claude-temp) so it doesn't
-// touch the user's tabs, and closes it when done. Buttons that open pref-holding dialogs are
-// clicked there and the dialogs cancelled (see DIALOG_BUTTONS). Read-only otherwise.
+// It opens about:preferences in a temporary background tab, marked claude-temp, so that it
+// doesn't touch the user's tabs, and it closes the tab when it's done. In that tab it clicks
+// the buttons that open dialogs holding prefs and cancels the dialogs (see DIALOG_BUTTONS).
+// Otherwise it changes nothing.
 ;(async () => {
   const win = Services.wm.getMostRecentWindow('navigator:browser')
   const { gBrowser } = win
@@ -23,7 +25,8 @@
   try {
     const sleep = (ms) => new Promise((r) => win.setTimeout(r, ms))
 
-    // Wait for the panes to render their controls (counted until stable for a second)
+    // Waits for the panes to render their controls, until the count stays the same for a
+    // second.
     let doc
     let last = -1
     let stableSince = 0
@@ -50,9 +53,11 @@
     const WRITE_LITERAL =
       /Services\.prefs\.(?:set\w*Pref|clearUserPref|setComplexValue)\(\s*["'`]([^"'`]+)["'`]/g
     const escape = (s) => s.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&')
-    // Settings whose `set` calls into another module, so their source doesn't show the pref.
-    // FRAGILE: keyed by setting id and checked against Firefox 159's sources; an id that's
-    // renamed falls back to what the source shows (often "not a pref").
+    // Settings whose `set` calls into another module, so that their source doesn't show the
+    // pref.
+    // FRAGILE: the keys are setting ids, checked against the sources of Firefox 159. For an id
+    // that has been renamed, the script falls back to what the source shows, which is often
+    // "not a pref".
     const KNOWN = {
       // FirefoxRelay.sys.mjs: feature.markAsAvailable() / markAsDisabled()
       relayIntegration: { writes: ['signon.firefoxRelay.feature'] },
@@ -68,7 +73,8 @@
       // Services.locale.requestedLocales
       browserLanguagePreferred: { writes: ['intl.locale.requested'] },
       browserLanguageFallback: { writes: ['intl.locale.requested'] },
-      // The list's reorder/remove handlers and the add button write the acceptLanguages setting
+      // The list's handlers for reordering and removing, and the add button, write the
+      // acceptLanguages setting.
       websiteLanguageWrapper: { writes: ['intl.accept_languages'] },
       defaultZoom: { note: '不是 pref（存在 content-prefs.sqlite）' },
       updateRadioGroup: { note: '不是 pref（存在安裝資料夾的更新設定）' },
@@ -90,11 +96,12 @@
       if (setting.pref?.id) out.add(setting.pref.id)
       const src = sourceOf(config, ['set', 'onUserChange'])
       const deps = config.deps ?? []
-      // `for (const dep of Object.values(deps)) dep.value = …`: all of them
+      // `for (const dep of Object.values(deps)) dep.value = …` writes all of them.
       const writesAll = /Object\.values\(\w+\)/.test(src) && /\.value\s*=(?!=)/.test(src)
       for (const dep of deps) {
         const d = escape(dep)
-        // deps.foo.value = …, a destructured foo.value = …, or Services.prefs.*(foo.pref.id)
+        // Matches deps.foo.value = …, a destructured foo.value = … and
+        // Services.prefs.*(foo.pref.id).
         if (
           writesAll ||
           new RegExp(`\\b${d}\\.value\\s*=(?!=)`).test(src) ||
@@ -103,8 +110,8 @@
           for (const p of prefsWritten(dep, seen)) out.add(p)
       }
       for (const m of src.matchAll(WRITE_LITERAL)) if (prefExists(m[1])) out.add(m[1])
-      // A `set` that calls elsewhere (e.g. ZoomHelpers.toggleFullZoom()): by convention its
-      // backing pref is a dep named …Pref
+      // For a `set` that calls code elsewhere (for example, ZoomHelpers.toggleFullZoom()), the
+      // backing pref is by convention a dep whose name ends in Pref.
       if (!out.size && (config.set || config.onUserChange))
         for (const dep of deps.filter((d) => d.endsWith('Pref')))
           for (const p of prefsWritten(dep, seen)) out.add(p)
@@ -123,7 +130,8 @@
           return branch.getIntPref(name)
         case branch.PREF_STRING: {
           const v = branch.getStringPref(name)
-          // Localized defaults point at a .properties file; read the localized value instead
+          // A localized default points at a .properties file, so the script reads the localized
+          // value instead.
           if (/^chrome:\/\/.+\.properties$/.test(v))
             try {
               return branch.getComplexValue(name, Ci.nsIPrefLocalizedString).data
@@ -175,7 +183,7 @@
       }
     }
 
-    const nodes = new Map() // setting id -> its node, to hang dialogs on their buttons
+    const nodes = new Map() // From a setting id to its node, to attach dialogs to their buttons
     function walk(item) {
       const setting = item.id ? settings.get(item.id) : null
       const config = setting?.config ?? {}
@@ -187,7 +195,7 @@
         fallbackLabel: item.controlAttrs?.label ?? null,
         hidden: el ? !!el.hidden : null,
         pref: setting?.pref?.id ?? null,
-        // Preferences.add({ inverted: true }): checked means the pref is false
+        // With Preferences.add({ inverted: true }), checked means that the pref is false.
         inverted: !!setting?.pref?.inverted,
         converts: !!(config.get || config.set || config.asyncSetting),
         writes: item.id ? prefsWritten(item.id) : [],
@@ -224,12 +232,13 @@
       .map((b) => ({ category: b.getAttribute('view'), label: b.textContent.trim() }))
 
     // --- Dialogs opened by buttons ---
-    // Clicks these buttons in the temporary tab, so each dialog opens exactly as from the page
-    // (same URL and arguments), reads its pref-bound controls, and closes it without accepting:
-    // nothing is saved. Dialogs that hold no prefs (exceptions lists, certificates, search
-    // engines, payment methods, containers…) aren't opened.
-    // FRAGILE: keyed by setting id and checked against Firefox 159; a renamed button is skipped
-    // with a warning in the output.
+    // The script clicks these buttons in the temporary tab, so that each dialog opens exactly
+    // as it does from the page, with the same URL and arguments. It reads the dialog's controls
+    // that are bound to prefs and closes the dialog without accepting it, so nothing is saved.
+    // Dialogs that hold no prefs (exception lists, certificates, search engines, payment
+    // methods, containers and others) aren't opened.
+    // FRAGILE: the keys are setting ids, checked against Firefox 159. A button that has been
+    // renamed is skipped with a warning in the output.
     const DIALOG_BUTTONS = {
       advancedFonts: {
         note: '字型 pref 名稱裡的語言代碼（例如 zh-TW）是對話框上方選的語言，其他語言換成對應代碼',
@@ -251,13 +260,13 @@
     }
     const OPENS_DIALOG =
       /gSubDialog\.open|showPermissionExceptions|showConnections|_chooseWhatToSync/
-    const textLabels = {} // labels read from dialogs (already translated)
+    const textLabels = {} // Labels read from the dialogs, already translated
     const warnings = []
     const clean = (t) =>
       (t ?? '')
         .replace(/\s+/g, ' ')
-        .replace(/（[^（）]*\d[^（）]*）$/, '') // live sizes, e.g. "Cookie 與網站資料（0 位元組）"
-        .replace(/\s*\([A-Z0-9]\)/, '') // access keys, e.g. "埠 (P)"
+        .replace(/（[^（）]*\d[^（）]*）$/, '') // Removes live sizes, as in "Cookie 與網站資料（0 位元組）"
+        .replace(/\s*\([A-Z0-9]\)/, '') // Removes access keys, as in "埠 (P)"
         .replace(/[:：]\s*$/, '')
         .trim()
     async function readDialog(buttonId) {
@@ -284,11 +293,11 @@
       }
       try {
         await d.l10n?.ready
-        await sleep(800) // dialogs finish setting up after load (e.g. the autoplay menu)
+        await sleep(800) // Dialogs finish setting up after they load (the autoplay menu, for one)
         const dw = d.defaultView
         const items = []
-        // A control's label: a <label control=…>, its own label (not for menulists: theirs is
-        // the selected item), aria-labelledby, or a <label> right before it
+        // A control's label is a <label control=…>, its own label (except for menulists, whose
+        // label is the selected item), aria-labelledby, or a <label> right before it.
         const labelFor = (el) => {
           const labelText = (l) => l && (l.getAttribute('value') || l.label || l.textContent)
           const forEl = el.id && d.querySelector(`label[control="${el.id}"]`)
@@ -333,8 +342,8 @@
             hidden: !el.checkVisibility(),
             pref,
             inverted: !!dw.Preferences?.get?.(pref)?.inverted,
-            // A checkbox on a non-boolean pref is converted in code (e.g. fonts.js'
-            // use_document_fonts); other controls show the pref's value as is
+            // A checkbox on a pref that isn't a boolean is converted in code (for example,
+            // use_document_fonts in fonts.js); other controls show the pref's value as it is.
             converts:
               el.localName === 'checkbox' &&
               Services.prefs.getPrefType(pref) !== Services.prefs.PREF_BOOL,
@@ -347,9 +356,9 @@
         }
         for (const el of d.querySelectorAll('[preference]'))
           if (el.localName !== 'button') add(el, el.getAttribute('preference'))
-        // sitePermissions.xhtml binds its controls by hand: "block new requests" writes
-        // permissions.default.<type> (checked: 2 = block, unchecked: 0 = ask), and autoplay's
-        // menu writes media.autoplay.default
+        // sitePermissions.xhtml binds its controls by hand. "Block new requests" writes
+        // permissions.default.<type> (checked is 2, block; unchecked is 0, ask), and the
+        // autoplay menu writes media.autoplay.default.
         const manager = dw.gSitePermissionsManager
         if (manager) {
           const box = d.getElementById('permissionsDisableCheckbox')
@@ -369,7 +378,7 @@
         }
         return { url: d.location.href, note: DIALOG_BUTTONS[buttonId].note ?? null, items }
       } finally {
-        dialog.close() // cancel: never accept (the clear-data dialog would clear data)
+        dialog.close() // Cancels the dialog; accepting the clear data dialog would clear data
         await sleep(300)
       }
     }
@@ -382,7 +391,7 @@
       node.dialog = await readDialog(id)
     }
 
-    // Resolve every label at once
+    // Resolves every label at once.
     const keys = [...l10nKeys.keys()]
     const messages = await doc.l10n.formatMessages(keys.map((k) => l10nKeys.get(k)))
     const labels = {}

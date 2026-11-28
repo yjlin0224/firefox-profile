@@ -1,12 +1,13 @@
-// Live reload of the deployed stylesheets in the running Firefox, without a restart.
-// Both read the profile's copy (deploy first).
+// Reloads the deployed stylesheets in the running Firefox, without a restart. Both functions
+// read the profile's copy, so deploy first.
 import fs from 'node:fs'
 import path from 'node:path'
 import { browserScriptsDir } from './config.mjs'
 import { Rdp } from './rdp.mjs'
 
-// userChrome.css and its @imports: re-parsed from disk in the parent process
-// (browser/reload.js), then a throwaway user sheet is registered to restyle.
+// userChrome.css and its @imports are parsed again from disk in the parent process
+// (browser/reload.js), and then a temporary user sheet is registered so that Firefox restyles
+// the windows.
 export async function reloadChrome(port) {
   const rdp = await Rdp.connect(port, { timeout: 5000 })
   try {
@@ -19,17 +20,18 @@ export async function reloadChrome(port) {
   }
 }
 
-// userContent.css: every process keeps its own parsed copy (one sheet object shared by all of
-// its documents), so the new text is pushed into each one and re-parsed there.
+// Every process keeps its own parsed copy of userContent.css (one sheet object that all of its
+// documents share), so the new text is sent to each process and parsed again there.
 export async function reloadContent(port, cssFile) {
   const css = fs.readFileSync(cssFile, 'utf8')
   const rdp = await Rdp.connect(port, { timeout: 5000 })
   try {
-    // Every <browser> and <iframe> (tabs, the preloaded new tab, sidebars, docked DevTools…) of
-    // every window, by process. Only documents that already exist are touched: the parent's
-    // copy is reloaded only while some parent-process page (DevTools, about:config…) is open.
-    // Don't create a document just for this: a windowless about:blank built by hand crashed the
-    // whole browser (MOZ_RELEASE_ASSERT VerifyPartitionedPrincipalMatchesDocumentPrincipal).
+    // Every <browser> and <iframe> of every window (tabs, the preloaded new tab, sidebars,
+    // docked DevTools and others), grouped by process. Only documents that already exist are
+    // touched, so the parent's copy is reloaded only while a page in the parent process (such
+    // as DevTools or about:config) is open. Don't create a document just for this: a windowless
+    // about:blank built by hand crashed the whole browser
+    // (MOZ_RELEASE_ASSERT VerifyPartitionedPrincipalMatchesDocumentPrincipal).
     const layout = await rdp.evaluate(`(() => {
       const byPid = {};
       for (const w of Services.wm.getEnumerator("navigator:browser"))
@@ -39,15 +41,15 @@ export async function reloadContent(port, cssFile) {
           const pid = wg.isInProcess ? 0 : wg.domProcess?.osPid;
           if (pid == null) continue;
           (byPid[pid] ??= []).push(bc.id);
-          // in-process frames inside it (the DevTools panels live in the toolbox frame)
+          // Frames in the same process inside it; the DevTools panels are in the toolbox frame
           if (pid === 0) for (const c of bc.getAllBrowsingContextsInSubtree()) if (c !== bc && c.currentWindowGlobal?.isInProcess) byPid[0].push(c.id);
         }
       return JSON.stringify(byPid);
     })()`)
     if (layout.error) return layout.error
 
-    // In each process: re-parse the sheet of the given documents, then register and
-    // unregister a throwaway user sheet, which makes the process restyle its documents.
+    // In each process, this parses the sheet of the given documents again, then registers and
+    // unregisters a temporary user sheet, which makes the process restyle its documents.
     const reparse = (ids) => `(() => {
       const g = Cu.getGlobalForObject(Services);
       const done = new Set();

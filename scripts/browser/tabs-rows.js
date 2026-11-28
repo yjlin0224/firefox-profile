@@ -1,4 +1,5 @@
-// Walk the vertical tab strip top to bottom and report every visual box and the gaps between them.
+// Walks the vertical tab strip from top to bottom and reports every visible box and the gaps
+// between them.
 ;(async () => {
   const win =
     [...Services.wm.getEnumerator('navigator:browser')].find(
@@ -54,7 +55,7 @@
   const nt = doc.getElementById('vertical-tabs-newtab-button')
   if (nt) add('newtab-button', nt)
   const visible = items.filter((i) => i.b > 0 && i.y < side.height)
-  // rows = items sharing the same y (pinned grid rows)
+  // A row is the items that share the same y, as in the rows of the pinned grid.
   const lines = []
   let prev = null
   for (const i of visible) {

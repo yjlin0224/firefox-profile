@@ -1,11 +1,12 @@
-// The third-party mods vendored in profile/chrome/UserChromes/, listed in scripts/mods.json:
+// The third-party mods vendored in profile/chrome/UserChromes/, listed in scripts/mods.json as
 // { mods: { "<file name>": { url, commit } } }. `url` is the file's raw.githubusercontent.com
-// URL on its branch (where updates come from); `commit` is the upstream commit the vendored copy
-// was taken from, so a check can list what changed upstream since and spot local edits.
+// URL on its branch, where updates come from. `commit` is the upstream commit that the vendored
+// copy was taken from, so a check can list what changed upstream since then and find local
+// edits.
 //
-// GitHub's API allows 60 requests an hour without a token. With GITHUB_TOKEN (environment or
-// .env), or else a logged-in GitHub CLI (`gh auth token`), the limit is 5000. The token is only
-// sent to api.github.com.
+// GitHub's API allows 60 requests an hour without a token. With GITHUB_TOKEN (from the
+// environment or .env), or else with a logged-in GitHub CLI (`gh auth token`), the limit is
+// 5000. The token is sent only to api.github.com.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -17,7 +18,7 @@ export const modsDir = path.join(repoChromeDir, 'UserChromes')
 export const readMods = () => JSON.parse(fs.readFileSync(modsFile, 'utf8'))
 export const writeMods = (data) => fs.writeFileSync(modsFile, JSON.stringify(data, null, 2) + '\n')
 
-// The repository stores text with LF endings (.gitattributes); upstream files may use CRLF
+// The repository stores text with LF endings (.gitattributes), and upstream files may use CRLF.
 export const normalize = (text) => text.replace(/\r\n/g, '\n')
 
 export const localText = (name) => {
@@ -69,7 +70,7 @@ async function api(p) {
   return res.json()
 }
 
-// The commits on the mod's branch that touched its file, newest first (up to 100), as
+// The commits on the mod's branch that changed its file, newest first and up to 100, as
 // { sha, date, subject }
 export async function commitsTouching(url) {
   const s = source(url)
@@ -93,9 +94,10 @@ export async function textAt(url, sha) {
   return normalize(await res.text())
 }
 
-// The upstream commit, among `commits` (newest first), whose version of the file is `text`:
-// the recorded commit when the copy is untouched, a newer one when mods.json fell behind the
-// copy, or null when the copy was edited here. Older commits than the recorded one aren't tried.
+// The upstream commit, among `commits` (newest first), whose version of the file is `text`. It's
+// the recorded commit when the copy is unchanged, a newer commit when mods.json fell behind the
+// copy, or null when the copy was edited here. Commits older than the recorded one aren't
+// tried.
 export async function commitMatching(url, commits, recorded, text) {
   if (text === null) return null
   if (recorded && text === (await textAt(url, recorded))) return recorded

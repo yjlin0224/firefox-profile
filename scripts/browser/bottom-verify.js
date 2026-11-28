@@ -40,7 +40,7 @@
           radius,
         }
       })
-    // Only buttons actually visible inside their (clipping) group
+    // Only the buttons that are visible inside their group, which clips them
     const visible = btns.slice().sort((a, b) => a.y - b.y || a.x - b.x)
     const horiz = visible.length > 1 && visible[0].y === visible[1].y
     const gaps = visible

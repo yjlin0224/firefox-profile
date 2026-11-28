@@ -1,4 +1,4 @@
-// Snapshot the nav-bar and annotate the gaps between toolbar button hover areas.
+// Takes a snapshot of the nav-bar and labels the gaps between the toolbar buttons' hover areas.
 ;(async () => {
   const OUT = PathUtils.join(__OUT_DIR__, 'toolbar-ruler.png')
   const SCALE = 3,
@@ -15,7 +15,8 @@
   const nb = nav.getBoundingClientRect()
   const BG = win.matchMedia('(prefers-color-scheme: dark)').matches ? '#2b2a33' : '#f0f0f4'
 
-  // Hover background is painted on the icon / badge stack; urlbar uses its container box.
+  // The hover background is painted on the icon or badge stack; the urlbar uses its container
+  // box.
   const boxes = [...nav.querySelectorAll(':scope > *, #nav-bar-customization-target > *')]
     .filter(
       (e) =>
@@ -43,7 +44,8 @@
   const url = boxes.find((b) => b.urlbar)
   const last = boxes[boxes.length - 1]
 
-  // Two strips: left side up to a bit of the urlbar, and right side from the end of the urlbar.
+  // Two strips: the left side up to a little of the urlbar, and the right side from the end of
+  // the urlbar.
   const strips = [
     { x0: nb.x, x1: url.x + 60, label: '左側：邊界 → 選單按鈕 → … → 網址列' },
     { x0: url.right - 60, x1: last.right + 16, label: '右側：網址列 → … → 帳號按鈕' },
@@ -104,7 +106,7 @@
       nb.height * SCALE + 1,
     )
 
-    // Clip annotations to the strip
+    // Clips the labels to the strip.
     g.save()
     g.beginPath()
     g.rect(0, oy, (s.x1 - s.x0) * SCALE + PAD_SIDE * 2, stripH)
@@ -117,7 +119,8 @@
       g.strokeRect(sx(b.x) + 1, sy(b.y) + 1, b.w * SCALE - 2, b.h * SCALE - 2)
       g.setLineDash([])
     }
-    // Gaps: window edge -> first box (left strip only), then consecutive boxes
+    // The gaps: from the window's edge to the first box (in the left strip only), then between
+    // consecutive boxes.
     const gaps = []
     if (i === 0) gaps.push({ a: nb.x, b: visible[0].x })
     for (let k = 1; k < visible.length; k++) gaps.push({ a: visible[k - 1].right, b: visible[k].x })

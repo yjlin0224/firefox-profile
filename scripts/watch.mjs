@@ -1,6 +1,6 @@
-// Watches the repo's profile/ folder; on every save, deploys it to the profile in .env and
-// reloads what changed in the running Firefox (if its Browser Toolbox is open; the port is
-// looked up again each time, so reopening the toolbox needs no restart here).
+// Watches the repo's profile/ folder. On every save it deploys the folder to the profile in .env
+// and reloads what changed in the running Firefox, if its Browser Toolbox is open. It looks the
+// port up again each time, so reopening the toolbox doesn't require restarting this script.
 // Usage: node scripts/watch.mjs [--port N]
 import fs from 'node:fs'
 import { profile, repoProfileDir } from './lib/config.mjs'
@@ -47,4 +47,4 @@ const schedule = () => {
 fs.watch(repoProfileDir, { recursive: true }, schedule)
 
 log(`watching ${repoProfileDir} -> ${prof.dir}`)
-deploy() // start in sync
+deploy() // Starts in sync

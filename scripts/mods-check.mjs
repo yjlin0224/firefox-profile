@@ -1,8 +1,9 @@
 // Checks the vendored third-party mods (scripts/mods.json) against upstream without changing
-// anything: for each, the upstream commits that touched its file since the recorded one, and
-// whether the vendored copy still matches that commit (if not, it was edited here).
+// anything. For each mod it lists the upstream commits that changed its file since the recorded
+// commit, and checks whether the vendored copy still matches that commit; if it doesn't, the
+// copy was edited here.
 // Usage: node scripts/mods-check.mjs
-// Exit code 1 when a mod is behind, edited locally, or couldn't be checked.
+// The exit code is 1 when a mod is behind, was edited locally, or couldn't be checked.
 import { commitMatching, commitsTouching, localText, readMods, short } from './lib/mods.mjs'
 
 const { mods } = readMods()

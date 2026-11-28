@@ -1,10 +1,10 @@
-# Firefox profile customization: edit here, deploy to the profile named in .env.
-# Every task that talks to Firefox finds the Browser Toolbox's port by itself; add PORT=1234
-# to use a specific one (e.g. `task watch PORT=1234`).
+# Firefox profile customization: edit the files here and deploy them to the profile named in
+# .env. Every task that talks to Firefox finds the Browser Toolbox's port by itself; add
+# PORT=1234 to use a specific port (for example, `task watch PORT=1234`).
 version: '3'
 
 vars:
-  # Pinned so formatting doesn't change under you; bump it on purpose
+  # Pinned so that the formatting doesn't change unexpectedly; update it on purpose.
   PRETTIER_VERSION: 3.9.10
 
 tasks:

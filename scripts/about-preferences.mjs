@@ -1,15 +1,18 @@
-// Writes about:preferences' settings, page by page, as user.js lines: reference/
-// about-preferences.defaults.js (Firefox's default values) and about-preferences.current.js
-// (the running Firefox's values, marking what's changed, locked or set by profile/user.js).
-// Both files have the same lines in the same order, so they diff line by line; regenerate
-// after a Firefox update and `git diff reference/` shows what the settings pages changed.
+// Writes the settings of about:preferences, page by page, as user.js lines, to two files:
+// reference/about-preferences.defaults.js has Firefox's default values, and
+// reference/about-preferences.current.js has the running Firefox's values, marking the ones
+// that are changed, locked or set by profile/user.js. Both files have the same lines in the
+// same order, so they can be compared line by line. After a Firefox update, write them again,
+// and `git diff reference/` shows what changed on the settings pages.
 //
-// The structure comes from browser/about-preferences.js (a temporary about:preferences tab):
-// the pages' controls, plus the pref-holding dialogs their buttons open (fonts, colors, proxy,
-// clear data, sync engines, site permission defaults), listed under the button.
+// The structure comes from browser/about-preferences.js, which reads it from a temporary
+// about:preferences tab: the pages' controls, plus the dialogs that their buttons open where
+// those dialogs hold prefs (fonts, colors, proxy, clear data, sync engines, the defaults for
+// site permissions). Each dialog is listed under its button.
 //
 // Usage: node scripts/about-preferences.mjs [--port N] [--from saved.json]
-//   --from: render a dump saved earlier (scripts/out/about-preferences.json) without Firefox
+//   --from: write the files from a dump saved earlier (scripts/out/about-preferences.json),
+//   without Firefox.
 import fs from 'node:fs'
 import path from 'node:path'
 import { browserScriptsDir, outDir, profile, repoDir, repoUserJs } from './lib/config.mjs'
@@ -47,7 +50,7 @@ else {
   fs.writeFileSync(dumpFile, JSON.stringify(data, null, 2) + '\n')
 }
 
-// Controls that hold a value (buttons, links, message bars and lists don't)
+// Controls that hold a value; buttons, links, message bars and lists don't
 const INPUTS = new Set([
   'moz-checkbox',
   'moz-toggle',
@@ -59,7 +62,7 @@ const INPUTS = new Set([
   'moz-input-password',
   'moz-input-number',
   'moz-input-folder',
-  // in the dialogs (XUL and HTML controls)
+  // In the dialogs (XUL and HTML controls)
   'checkbox',
   'radiogroup',
   'menulist',
@@ -69,7 +72,7 @@ const INPUTS = new Set([
 ])
 // Containers whose label is shown above their children
 const CONTAINERS = new Set(['moz-fieldset', 'moz-box-group', 'moz-box-item', 'moz-card'])
-const MAX_OPTIONS = 12 // longer lists (e.g. every language) aren't spelled out
+const MAX_OPTIONS = 12 // Longer lists, such as every language, aren't spelled out
 
 const text = (key, fallback) => data.labels[key] ?? fallback ?? ''
 const userJsPrefs = new Set(
@@ -94,9 +97,9 @@ for (const { category, label } of data.nav) {
 const missing = data.panes.filter((p) => !ordered.some((o) => o.pane === p))
 for (const pane of missing) visit(pane, [text(pane.label, pane.id)])
 
-// Does the subtree hold anything to list? Controls that write prefs, and the ones that are
-// known not to (with a note saying where their value lives); pickers that only feed another
-// control (e.g. "add a language") are left out.
+// Whether the subtree holds anything to list: controls that write prefs, and controls that are
+// known not to, with a note that says where their value is kept. Pickers that only feed another
+// control (such as "add a language") are left out.
 const listed = (item) =>
   ((INPUTS.has(item.control) || CONTAINERS.has(item.control)) && item.writes.length > 0) ||
   !!item.note
@@ -108,7 +111,7 @@ const hasListed = (item) =>
 
 function render(mode) {
   const out = []
-  const where = new Map() // pref -> where it was first listed
+  const where = new Map() // From a pref to the place where it was first listed
   const { firefox } = data
   const current = mode === 'current'
   out.push(
@@ -156,7 +159,7 @@ function render(mode) {
       (o) => o.value !== null && String(o.value) === String(value),
     )
     const label = o ? text(o.label, o.fallbackLabel) : ''
-    return label === String(value) ? '' : label // e.g. font sizes: "16" says nothing new
+    return label === String(value) ? '' : label // For font sizes, a label of "16" adds nothing
   }
   const uiText = (item) => {
     const v = item.value
@@ -192,7 +195,7 @@ function render(mode) {
               .map((o) => (direct ? `${literal(o.value)} ` : '') + text(o.label, o.fallbackLabel))
               .join(' | '),
         )
-      // Prefs listed earlier: one line per place they were listed
+      // Prefs that were listed earlier get one line for each place they were listed.
       const earlier = Map.groupBy(
         node.writes.filter((p) => where.has(p)),
         (p) => where.get(p),
@@ -218,7 +221,7 @@ function render(mode) {
     }
     for (const child of node.items ?? [])
       item(child, childIndent, childContext, '', own ? [...trail, own] : trail)
-    // A button's dialog: its controls, one level in
+    // A button's dialog lists its controls one level in.
     if (node.dialog?.items.some(hasListed)) {
       const dialogName = `${name}（對話框）`
       out.push(`// ${pad}${prefix}${dialogName}${node.dialog.note ? `：${node.dialog.note}` : ''}`)
@@ -244,7 +247,7 @@ function render(mode) {
       )
     else if (!groups.length) out.push('// （沒有可以用 pref 設定的項目）')
     for (const g of groups) {
-      // Some groups have no heading on the page (e.g. AI controls' list)
+      // Some groups have no heading on the page, such as the list of AI controls.
       const heading = text(g.label, '')
       out.push('')
       if (heading) out.push(`// ── ${heading}${g.hidden ? ' [隱藏]' : ''} ──`)

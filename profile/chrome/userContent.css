@@ -1,67 +1,76 @@
 /*
  * TUNED FOR
- *   Firefox 159 Developer Edition (Oct 2026), Windows 11 (200% scaling), zh-TW.
- *   New tab: nova (browser.newtabpage.activity-stream.nova.enabled = true) with an uploaded
- *   wallpaper (newtabWallpapers.wallpaper = custom, its theme light), widgets on.
- *   Mica windows, install/'s autoconfig installed.
+ *   Firefox 159 Developer Edition (Oct 2026) on Windows 11 with 200% scaling, in zh-TW. The new
+ *   tab is nova (browser.newtabpage.activity-stream.nova.enabled = true) with an uploaded
+ *   wallpaper (newtabWallpapers.wallpaper = custom, with a light theme) and the widgets on.
+ *   Windows have Mica, and the autoconfig in install/ is installed.
  *
- * DESIGN SPEC: what "correct" looks like on the new tab (scripts/ measures it, see below)
- *   - Grid: 1rem = 16px (nova: 15px); layout column 72px (nova: 75px); spacing on 4px steps.
- *   - Glass: every surface is the cards' background, --newtab-background-card (#252428, or white
- *     in a light scheme, at 80%), over a 16px blur (--custom-backdrop-blur): the customize panel
- *     and its subpanels, the search box, top site tiles, popup menus, widget cards, the
- *     customize button and the widgets section's buttons. Hover never changes it; pressed
- *     buttons get darker (OKLCH lightness × 0.644, as much as nova's pressed accent color).
- *   - Top sites: 64px tiles in 72px columns, columns 4px apart (tiles 12px apart); 8 a row,
- *     6 below a 652px page, 4 below 500px; all 32 shown. On hover the tile grows to 72px and
- *     the icon from 40px to 48px, both around their center. Pin and menu button centered 12px
- *     from the tile's top corners; the menu opens with a corner on the button's corner.
- *     Titles: one line, 16px line height, 8px under the tile; letters in the page color, outline
- *     and glow in the text color (white letters, dark outline and glow over a light wallpaper).
- *   - Search box: as wide as the row of tiles (first tile's left edge to last one's right),
- *     36px above the tiles.
- *   - Page: no logo, no right sidebar. Search box + top sites sit at the bottom of the window:
- *     24px page padding at the sides and bottom (the titles end 40px above the bottom). The page
- *     only scrolls once the search box has risen to 48px from the top (window < ~588px).
- *   - Fonts: UI Noto Sans, code Maple Mono (also in about:config and DevTools).
- *   - Other about: pages (with install/'s autoconfig, task autoconfig:install): no background
- *     of their own, the window's Mica through the page container's tint. Cards, panels and
- *     tables at 20% of their color, without shadows. Headers that stay at the top as a page
- *     scrolls: transparent at the top, the page's color at 80% from 1px scrolled.
+ * DESIGN SPEC
+ *   The new tab should look as described below; the scripts in scripts/ measure it (see below).
+ *   - Grid: 1rem is 16px (nova: 15px), the layout column is 72px (nova: 75px), and spacing goes
+ *     in steps of 4px.
+ *   - Glass: every surface has the cards' background, --newtab-background-card (#252428, or
+ *     white in a light scheme, at 80%), over a 16px blur (--custom-backdrop-blur). The surfaces
+ *     are the customize panel and its subpanels, the search box, the top site tiles, popup menus,
+ *     the widget cards, the customize button and the buttons of the widgets section. Hovering
+ *     never changes the background; pressed buttons get darker (OKLCH lightness × 0.644, as much
+ *     as nova's pressed accent color).
+ *   - Top sites: 64px tiles in 72px columns, with the columns 4px apart and the tiles 12px apart.
+ *     A row holds 8 tiles, 6 when the page is narrower than 652px and 4 when it's narrower than
+ *     500px, and all 32 sites are shown. On hover the tile grows to 72px and the icon from 40px
+ *     to 48px, both around their center. The pin and the menu button are centered 12px from the
+ *     tile's top corners, and the menu opens with one of its corners on the button's corner.
+ *     Titles take one line with a 16px line height, 8px under the tile. Their letters are in the
+ *     page color, with an outline and a glow in the text color: over a light wallpaper the
+ *     letters are white and the outline and glow are dark.
+ *   - Search box: as wide as the row of tiles, from the first tile's left edge to the last
+ *     tile's right edge, and 36px above the tiles.
+ *   - Page: no logo and no right sidebar. The search box and the top sites sit at the bottom of
+ *     the window, with 24px of page padding at the sides and the bottom; the titles end 40px
+ *     above the bottom. The page scrolls only after the search box has risen to 48px from the
+ *     top, which happens in windows shorter than about 588px.
+ *   - Fonts: Noto Sans for the UI and Maple Mono for code, also in about:config and DevTools.
+ *   - Other about: pages (with the autoconfig in install/, see task autoconfig:install) have no
+ *     background of their own, so the window's Mica shows through the page container's tint.
+ *     Cards, panels and tables are at 20% of their color, without shadows. Headers that stay at
+ *     the top while a page scrolls are transparent at the top and turn the page's color at 80%
+ *     once the page has scrolled 1px.
  *
  * WHEN A FIREFOX UPDATE BREAKS SOMETHING
- *   1. Measure with scripts/ (see scripts/README.md) and compare against the spec above. The
- *      new tab runs in a content process: evaluate there with `task eval -- --pid <pid> …`
- *      (chrome privileges) or `--tab about:newtab` (page privileges). With `task watch`
- *      running, saving this file deploys it and reloads it in every process, no restart needed.
- *   2. Most rules override nova's *variables* or rules: search the Firefox file named in the
- *      rule's "Firefox:" note. From the Browser Toolbox console, e.g.
- *      fetch("chrome://newtab/content/css/activity-stream.css").then((r) => r.text()).
- *      Others: resource://newtab/data/content/activity-stream.bundle.js (the new tab's script),
- *      chrome://global/content/elements/moz-button.css, panel-list.css / panel-list.mjs,
+ *   1. Measure with the scripts in scripts/ (see scripts/README.md) and compare the results with
+ *      the spec above. The new tab runs in a content process: evaluate code there with
+ *      `task eval -- --pid <pid> …` (chrome privileges) or with `--tab about:newtab` (page
+ *      privileges). While `task watch` runs, saving this file deploys it and reloads it in every
+ *      process, without a restart.
+ *   2. Most rules override nova's *variables* or rules. Search the Firefox file named in the
+ *      rule's "Firefox:" note, for example from the Browser Toolbox console with
+ *      fetch("chrome://newtab/content/css/activity-stream.css").then((r) => r.text()). Other
+ *      sources: resource://newtab/data/content/activity-stream.bundle.js (the new tab's script),
+ *      chrome://global/content/elements/moz-button.css, panel-list.css and panel-list.mjs, and
  *      chrome://browser/content/contentSearchHandoffUI.css (the search box).
- *   3. "FRAGILE:" marks rules that depend on measured or hard-coded nova values.
- *   Constraints that shaped this file:
+ *   3. "FRAGILE:" marks rules that depend on measured nova values or on values that nova
+ *      hard-codes.
+ *   These constraints shaped this file:
  *     - Selectors here reach into shadow DOM, but ::part() and :host() don't work from a user
- *       sheet and selectors can't cross the shadow boundary. Custom properties set on a host
- *       inherit in; so does color-scheme.
- *     - light-dark() resolves where a color is used, and nova switches some elements to the
- *       light scheme over a light wallpaper (moz-buttons' insides, the widgets section). Hence
- *       --custom-card-color: a registered <color>, resolved where it's declared.
- *     - A backdrop-filter inside a frosted element only sees that element, not the wallpaper
- *       (it's the backdrop root). Don't nest them.
- *     - Variables built from other variables at :root (e.g. moz-button's --button-border) keep
- *       the root's values; override the composite one.
+ *       sheet, and selectors can't cross a shadow boundary. Custom properties set on a host are
+ *       inherited inside it, and so is color-scheme.
+ *     - light-dark() resolves where a color is used, and over a light wallpaper nova switches
+ *       some elements to the light scheme (the insides of moz-buttons, the widgets section).
+ *       That's why --custom-card-color exists: a registered <color> resolves where it's
+ *       declared.
+ *     - A backdrop-filter inside a frosted element sees only that element and not the wallpaper,
+ *       because the frosted element is the backdrop root. Don't nest them.
+ *     - Variables that are built from other variables at :root (for example, moz-button's
+ *       --button-border) keep the root's values, so override the composite variable.
  *     - @property can't go inside @-moz-document.
  *     - Never build a document by hand to reach a process's copy of this sheet: a windowless
  *       about:blank crashed the whole browser (MOZ_RELEASE_ASSERT on its principals).
  */
 
-
 /* ==== Fonts for Firefox's own pages ==== */
 
-/* about: pages (new tab, about:config, the DevTools toolbox frame…), the DevTools panels
-   (chrome://devtools) and view-source: pages share these font variables */
+/* about: pages (the new tab, about:config, the DevTools toolbox frame and others), the DevTools
+   panels (chrome://devtools) and view-source: pages share these font variables. */
 @-moz-document url-prefix("about:"), url-prefix("chrome://devtools"), url-prefix("view-source:") {
   :root {
     --default-font-family:
@@ -74,26 +83,27 @@
       'calt', 'cv02', 'cv03', 'cv31', 'cv96', 'cv97', 'cv98', 'cv99', 'ss05', 'ss07', 'ss08', 'ss11';
   }
 
-  /* The UI font. !important beats DevTools' `:root { font: message-box }` */
+  /* The UI font. !important wins over DevTools' `:root { font: message-box }`. */
   :root {
     font-family: var(--default-font-family) !important;
   }
 }
 
-/* about: pages also force it on body. Not the DevTools panels: some of them (markup view,
-   source editors) set the monospace font on <body> for their code to inherit */
+/* about: pages also get the UI font on body. The DevTools panels are left out, because some of
+   them (the markup view, the source editors) set the monospace font on <body> for their code to
+   inherit. */
 @-moz-document url-prefix("about:") {
   body {
     font-family: var(--default-font-family) !important;
   }
 
-  /* Below, parts that use a system font (font: menu / message-box / -moz-button…): each keeps
-     its size and takes the UI font. */
+  /* The rules below cover parts that use a system font (font: menu, message-box, -moz-button
+     and others). Each part keeps its size and takes the UI font. */
 
-  /* Form controls default to the system font instead of inheriting the UI font (e.g. the new
-     tab's and the private browsing page's search box, the theme choices in Settings). The
-     browser's own style, so a normal declaration wins.
-     Firefox: forms.css, `button { font: -moz-button }` */
+  /* Form controls use the system font by default instead of inheriting the UI font, for
+     example the search box on the new tab and on the private browsing page, or the theme
+     choices in Settings. That's the browser's own style, so a normal declaration wins over it.
+     Firefox: forms.css, `button { font: -moz-button }`. */
   button,
   input,
   select,
@@ -101,22 +111,24 @@
     font-family: inherit;
   }
 
-  /* Popup menus (e.g. the new tab's top site and widget menus): `font: menu` on the
-     panel-list host. Its items inherit it.
-     Firefox: panel-list.css */
+  /* Popup menus, such as the new tab's menus for top sites and widgets, have `font: menu` on
+     the panel-list host, and their items inherit it.
+     Firefox: panel-list.css. */
   panel-list {
     font-family: var(--default-font-family) !important;
   }
 
-  /* Info tables (about:support, about:profiles…), and the buttons in them, which inherit it.
-     Firefox: info-pages.css, `table { font: message-box }` */
+  /* Info tables (about:support, about:profiles and others), and the buttons in them, which
+     inherit the font.
+     Firefox: info-pages.css, `table { font: message-box }`. */
   table {
     font-family: inherit !important;
   }
 }
 
-/* The menu of about:logins (import / export…), and its items, which inherit it.
-   Firefox: menu-button.css, `.menu { font: menu }` */
+/* The menu of about:logins (import, export and other items), and its items, which inherit the
+   font.
+   Firefox: menu-button.css, `.menu { font: menu }`. */
 @-moz-document url("about:logins") {
   .menu {
     font-family: inherit !important;
@@ -124,23 +136,28 @@
 }
 
 
-/* ==== about: Pages: Transparent over the Window's Mica ==== */
+/* ==== about: pages: transparent over the window's Mica ==== */
 
-/* Firefox's own pages (Settings, Add-ons, about:config, about:support…) show the window's Mica
-   through the page container's tint (userChrome.css, Find Bar), like the sidebar panel. It
-   takes two things: Firefox mustn't paint its default background behind the page, which the
-   tab's <browser transparent> stops, and the page mustn't paint its own (here).
-   Only with the attribute on, as either pref says: firefox-profile.transparent-about-pages,
-   set by install/firefox.cfg (task autoconfig:install), which adds the attribute on
-   about: pages, or Firefox's browser.tabs.allow_transparent_browser, every tab. Without it the
-   page keeps its background: the default one Firefox paints instead is another color
-   (#1C1B22, nova's pages #121114: measured).
-   Below, by kind: the pages' own background; the headers that stay at the top as a page
-   scrolls; cards and panels; tables; backgrounds not on the root; lists.
-   Firefox: in-content/common-shared.css (`:root { background-color: var(--background-color-canvas) }`) */
+/* Firefox's own pages (Settings, Add-ons, about:config, about:support and others) show the
+   window's Mica through the page container's tint (userChrome.css, "Find bar"), like the
+   sidebar panel. That takes two things: Firefox must not paint its default background behind
+   the page, which the tab's <browser transparent> prevents, and the page must not paint its
+   own background, which these rules prevent.
+   The rules apply only while the attribute is on, as one of two prefs says. One is
+   firefox-profile.transparent-about-pages, set by install/firefox.cfg (see
+   task autoconfig:install), which adds the attribute on about: pages; the other is Firefox's
+   browser.tabs.allow_transparent_browser, which affects every tab. Without the attribute the
+   page keeps its background, because the default background that Firefox would paint instead
+   has another color (#1C1B22, and #121114 behind nova's pages, measured).
+   The rules below are grouped by kind: the pages' own background, the headers that stay at the
+   top while a page scrolls, cards and panels, tables, backgrounds that aren't on the root, and
+   lists.
+   Firefox: in-content/common-shared.css (`:root { background-color:
+   var(--background-color-canvas) }`). */
 
-/* How much of its page's background a sticky header has (Sticky Headers, below). Registered,
-   so it animates; outside the rules below, as @property can't go inside @-moz-document */
+/* How much of its page's background a sticky header has (see "Sticky headers" below). It's
+   registered so that it can be animated, and it's outside the rules below because @property
+   can't go inside @-moz-document. */
 @property --custom-sticky-backdrop {
   syntax: '<percentage>';
   inherits: false;
@@ -155,37 +172,40 @@
   }
 
 
-  /* ---- Sticky Headers ---- */
+  /* ---- Sticky headers ---- */
 
   /* Settings' search box, Add-ons' header, about:config's search bar, Firefox View's headers
-     and about:processes' table header stay at the top as the page scrolls, on the page's
-     background to hide what scrolls under them. At the top, with nothing under them, they're
-     transparent like the page; scrolled 1px or more, they have the page's background at 80%
-     (--custom-sticky-color where a page's header had another color), so what passes under
-     them shows through dimmed. A switch, not a fade: wheel scrolling slows down over its last
-     pixels (4px to 0 took 170ms, logged), so a fade over them lingered half-done and read as a
-     lighter flash before the box went (recorded).
-     A scroll-driven animation (one step) of the registered --custom-sticky-backdrop, on a view
-     timeline of what scrolls (--custom-sticky-page, set per page below on an element whose top
-     is the scroller's top unscrolled): cover 0% is that top at the scrollport's bottom, so
-     scrolled 0 to 1px is cover 100vh to 100vh + 1px (every scrollport here is the window's
-     height). Not a scroll() timeline: one goes inactive when the page can't scroll, and Firefox
-     then kept the animation's last value (Add-ons' themes scrolled, then the short plugins
-     list: the header stayed dark, measured).
-     One rule for the five headers: each selector matches on its own page only (counted).
-     Where a header doesn't span the page, it reaches 16px further out at the sides, its
-     contents left where they were, and its bottom corners round with 32px: around the search
-     field's (half its height, 16px) and the 16px below it, in Settings.
-     Tried and dropped, in Settings:
-       - The new tab's blur: Firefox draws a backdrop-filter's blurred copy over what's behind
-         instead of in its place, so on this transparent page text straight on it (the page's
-         heading) stayed sharp under the box while text on the cards got blurred; and the blur
-         reads past the page, so the page container's 7% tint was drawn twice (63 vs 48).
-       - Fading the content out under the box with a mask moved down as the page scrolls: it
-         lagged behind fast scrolling, things showed above the box for a moment.
-       - Making the panes below the box the scroller: the wheel no longer scrolled over the box
-         or the column's padding, and Firefox's per-pane scroll positions were lost.
-     Firefox: moz-input-text.css (`min-height: var(--input-min-height)`) */
+     and the table header of about:processes stay at the top while the page scrolls. Firefox
+     gives them the page's background to hide what scrolls under them. At the top, with nothing
+     under them, they're transparent like the page. Once the page has scrolled 1px or more, they
+     get the page's background at 80% (--custom-sticky-color where a page's header had another
+     color), so what passes under them shows through, dimmed. The background switches instead of
+     fading in, because wheel scrolling slows down over its last pixels (from 4px to 0 took
+     170ms, logged); a fade stayed half done over those pixels and looked like a lighter flash
+     before the box disappeared (seen in a recording).
+     The switch is a scroll-driven animation, in one step, of the registered
+     --custom-sticky-backdrop. Its timeline is a view timeline of what scrolls
+     (--custom-sticky-page, set per page below on an element whose top is the scroller's top
+     before any scrolling). At cover 0% that top is at the bottom of the scrollport, so
+     scrolling from 0 to 1px is cover 100vh to 100vh + 1px; every scrollport here is as tall as
+     the window. A scroll() timeline doesn't work here: it goes inactive when the page can't
+     scroll, and Firefox then kept the animation's last value (with Add-ons' themes scrolled and
+     then the short list of plugins shown, the header stayed dark, measured).
+     One rule covers the five headers, and each selector matches only on its own page (counted).
+     Where a header doesn't span the page, it reaches 16px further out at the sides with its
+     contents where they were, and its bottom corners are rounded by 32px. In Settings that's the
+     search field's radius (half its height, 16px) plus the 16px below the field.
+     These approaches were tried in Settings and dropped:
+       - The new tab's blur. Firefox draws a backdrop-filter's blurred copy over what's behind it
+         instead of in its place. On this transparent page, text drawn directly on the page (the
+         page's heading) stayed sharp under the box while text on the cards was blurred, and
+         because the blur reads past the page, the page container's 7% tint was drawn twice (63
+         against 48).
+       - Fading the content out under the box with a mask that moved down as the page scrolled.
+         The mask lagged behind fast scrolling, so content showed above the box for a moment.
+       - Making the panes below the box the scroller. The wheel then no longer scrolled over the
+         box or the column's padding, and Firefox's scroll position for each pane was lost.
+     Firefox: moz-input-text.css (`min-height: var(--input-min-height)`). */
   @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons"), url-prefix("about:config"), url-prefix("about:firefoxview"), url-prefix("about:processes") {
     @keyframes custom-sticky-backdrop {
       from {
@@ -207,13 +227,13 @@
     }
   }
 
-  /* Settings: the search box. Its padding under the search field 16px, as at its sides,
-     instead of 0.5rem (7.5px: Settings' rem is 15px), also in .main-content's scroll padding.
+  /* Settings: the search box. The padding under the search field is 16px, as at its sides,
+     instead of 0.5rem (7.5px, because Settings' rem is 15px); .main-content's scroll padding
+     follows. .main-content is what scrolls.
      Firefox: preferences/preferences.css (`.main-content { --search-container-padding:
      var(--space-small) }`, `#search-container { position: sticky; margin-inline-start: -4px;
      width: calc(100% + 4px); padding-inline: var(--focus-outline-offset); padding-bottom:
-     var(--search-container-padding); background-color: var(--background-color-canvas) }`);
-     .main-content scrolls */
+     var(--search-container-padding); background-color: var(--background-color-canvas) }`). */
   @-moz-document url-prefix("about:preferences"), url-prefix("about:settings") {
     .main-content {
       --search-container-padding: 16px !important;
@@ -231,13 +251,13 @@
     }
   }
 
-  /* Add-ons' header: the search row, the page's heading (and the themes' appearance choice).
-     No more padding below the heading: Firefox's 16px under it stays. The themes' appearance
-     choice gets 16px below it, as Settings' search field: it ended on the box's bottom edge.
+  /* Add-ons' header: the search row, the page's heading and, for themes, the appearance
+     choice. No padding is added below the heading, where Firefox's 16px stays. The themes'
+     appearance choice gets 16px below it, like Settings' search field, because it ended on the
+     box's bottom edge. The document is what scrolls.
      Firefox: aboutaddons.css (`.sticky-container { margin-inline-start: var(--main-margin-start);
      margin-inline-end: var(--main-margin-end); background: var(--background-color-canvas) }`,
-     `.main-search, .main-heading { background: var(--background-color-canvas) }`); the
-     document scrolls */
+     `.main-search, .main-heading { background: var(--background-color-canvas) }`). */
   @-moz-document url-prefix("about:addons") {
     #full {
       view-timeline: --custom-sticky-page block !important;
@@ -260,22 +280,23 @@
     }
   }
 
-  /* about:config's search bar spans the page, edge to edge: no wider and not rounded.
+  /* about:config's search bar spans the page from edge to edge, so it isn't widened or
+     rounded. The document is what scrolls.
      Firefox: aboutconfig.css (`#toolbar { position: sticky; background-color:
-     var(--background-color-canvas) }`); the document scrolls */
+     var(--background-color-canvas) }`). */
   @-moz-document url-prefix("about:config") {
     body {
       view-timeline: --custom-sticky-page block !important;
     }
   }
 
-  /* Firefox View: each view's header (heading and search box) 16px out at the sides and below
-     the search box, instead of Firefox's 8px and 33px, without the gradient that faded its
-     bottom 5% out (in the page's color, opaque: it would draw a band), in Firefox View's page
-     color (#2b2a33), as it had, not the canvas color.
+  /* Firefox View: each view's header (the heading and the search box) reaches 16px out at the
+     sides and 16px below the search box, instead of Firefox's 8px and 33px. It drops the
+     gradient that faded out its bottom 5%; in the page's color, which is opaque, the gradient
+     would draw a band. It keeps Firefox View's page color (#2b2a33), as before, instead of the
+     canvas color. The document is what scrolls.
      Firefox: firefoxview.css (`.sticky-container { position: sticky; padding: 72px 8px 33px;
-     margin: 0 -4px }`, `.sticky-container.bottom-fade { background: linear-gradient(...) }`);
-     the document scrolls */
+     margin: 0 -4px }`, `.sticky-container.bottom-fade { background: linear-gradient(...) }`). */
   @-moz-document url-prefix("about:firefoxview") {
     body {
       view-timeline: --custom-sticky-page block !important;
@@ -285,7 +306,7 @@
       --custom-sticky-color: var(--fxview-background-color);
       padding-inline: 16px !important;
       padding-bottom: 16px !important;
-      /* Its contents left where they were: 8px of Firefox's padding, 4px of its margin */
+      /* Its contents stay where they were: 8px of Firefox's padding and 4px of its margin. */
       margin-inline: calc(-4px - 16px + 8px) !important;
       border-end-start-radius: calc(var(--input-min-height) / 2 + 16px) !important;
       border-end-end-radius: calc(var(--input-min-height) / 2 + 16px) !important;
@@ -293,10 +314,11 @@
     }
   }
 
-  /* about:processes' table header, fixed at the top and the page's width: no wider and not
-     rounded, in the table's color (#252428), over the table's own 20% (Tables, below).
+  /* The table header of about:processes is fixed at the top and as wide as the page, so it
+     isn't widened or rounded. It has the table's color (#252428), over the table's own 20% (see
+     "Tables" below). The document is what scrolls.
      Firefox: aboutProcesses.css (`#process-thead { position: fixed; background-color:
-     var(--background-color-box) }`); the document scrolls */
+     var(--background-color-box) }`). */
   @-moz-document url-prefix("about:processes") {
     body {
       view-timeline: --custom-sticky-page block !important;
@@ -308,16 +330,16 @@
   }
 
 
-  /* ---- Cards and Panels ---- */
+  /* ---- Cards and panels ---- */
 
-  /* Cards and panels lose their shadow, and their background goes to 20%, so the window's
-     Mica shows through them.
-     The cards (moz-card): Settings, Add-ons, Firefox View's other pages and the ones that only
-     have cards: about:debugging, about:sync-log, about:third-party, about:windows-messages,
-     about:protections, about:keyboard, about:pdf's features view.
-     Firefox: moz-card.css (`background-color: var(--card-background-color);
-     box-shadow: var(--card-box-shadow)`), tokens (--card-background-color:
-     var(--background-color-box)) */
+  /* Cards and panels lose their shadow, and their background goes to 20%, so the window's Mica
+     shows through them.
+     The cards (moz-card) are on Settings, Add-ons and Firefox View's other pages, and on the
+     pages that only have cards: about:debugging, about:sync-log, about:third-party,
+     about:windows-messages, about:protections, about:keyboard and about:pdf's features view.
+     Firefox: moz-card.css (`background-color: var(--card-background-color); box-shadow:
+     var(--card-box-shadow)`), the tokens (--card-background-color:
+     var(--background-color-box)). */
   @-moz-document url-prefix("about:preferences"), url-prefix("about:settings"), url-prefix("about:addons"), url-prefix("about:config"), url-prefix("about:firefoxview"), url-prefix("about:debugging"), url-prefix("about:sync-log"), url-prefix("about:third-party"), url-prefix("about:windows-messages"), url-prefix("about:protections"), url-prefix("about:keyboard"), url-prefix("about:processes"), url-prefix("about:pdf") {
     moz-card {
       --card-box-shadow: none !important;
@@ -327,7 +349,7 @@
 
   /* Firefox View's own card element.
      Firefox: card-container.css (`.card-container { background-color:
-     var(--fxview-background-color-secondary); box-shadow }`) */
+     var(--fxview-background-color-secondary); box-shadow }`). */
   @-moz-document url-prefix("about:firefoxview") {
     .card-container {
       box-shadow: none !important;
@@ -337,15 +359,15 @@
 
   /* Other pages' own panels: about:memory's rows of buttons, about:webrtc's sections,
      about:protections' tracker chart panel (in a card), about:certificate's tabs and their
-     content, about:pdf's drop zone and promo card.
+     content, and about:pdf's drop zone and promo card.
      Firefox: aboutMemory.css (`div.opsRow { background: var(--background-color-box) }`),
      aboutWebrtc.css (`#content > div, #mediactx > div`), protections.css (`.tab-content {
      background-color: var(--background-color-box-info) }`), certificate-section.css
      (`.certificate-tabs { box-shadow: var(--card-box-shadow) }`, `.tab, .info-groups {
      background-color: var(--background-color-box) }`, `.info-groups { box-shadow }`),
-     aboutPDF.css (`#dropzone { background-color: var(--background-color-box);
-     box-shadow: var(--box-shadow-level-3) }`), moz-promo.css (`.container {
-     background-color: var(--promo-background-color) }`) */
+     aboutPDF.css (`#dropzone { background-color: var(--background-color-box); box-shadow:
+     var(--box-shadow-level-3) }`), moz-promo.css (`.container { background-color:
+     var(--promo-background-color) }`). */
   @-moz-document url-prefix("about:memory") {
     div.opsRow {
       background-color: color-mix(in srgb, var(--background-color-box) 20%, transparent) !important;
@@ -382,7 +404,7 @@
       background-color: color-mix(in srgb, var(--background-color-box) 20%, transparent) !important;
     }
 
-    /* The promo's box, inside moz-promo (no other .container on the page) */
+    /* The promo's box, inside moz-promo; no other .container is on the page. */
     .container {
       background-color: color-mix(in srgb, var(--promo-background-color) 20%, transparent) !important;
     }
@@ -391,13 +413,15 @@
 
   /* ---- Tables ---- */
 
-  /* Tables at 20%, as the cards; striped rows' stripes at 20% too. The headers keep their
-     color. A stripe's !important hides Firefox's row hover, so it's set again on them.
-     The info pages (about:support, about:profiles, about:buildconfig, about:cache,
-     about:license, about:unloads, about:url-classifier, about:networking): their tables and
-     boxes (the refresh box at about:support's top right, about:profiles' ones).
+  /* Tables are at 20%, as the cards are, and so are the stripes of striped rows. The headers
+     keep their color. A stripe's !important hides Firefox's hover color on the striped rows, so
+     the rules set it again on them.
+     On the info pages (about:support, about:profiles, about:buildconfig, about:cache,
+     about:license, about:unloads, about:url-classifier, about:networking) this covers their
+     tables and boxes: the refresh box at the top right of about:support, and the boxes on
+     about:profiles.
      Firefox: in-content/info-pages.css (`table, .action-box { background-color:
-     var(--table-background-color) }`), aboutNetworking.css (`.tab table`) */
+     var(--table-background-color) }`), aboutNetworking.css (`.tab table`). */
   @-moz-document url-prefix("about:support"), url-prefix("about:profiles"), url-prefix("about:buildconfig"), url-prefix("about:cache"), url-prefix("about:license"), url-prefix("about:unloads"), url-prefix("about:url-classifier"), url-prefix("about:networking") {
     table,
     .action-box {
@@ -405,10 +429,11 @@
     }
   }
 
-  /* about:networking's striped rows (their hover was hidden on even rows: measured).
+  /* The striped rows of about:networking. Their hover color was hidden on even rows
+     (measured).
      Firefox: aboutNetworking.css (`tbody tr:nth-child(2n) { background-color:
      var(--table-row-background-color-alternate) }`, `tbody tr:hover { background-color:
-     var(--background-color-list-item-hover) }`) */
+     var(--background-color-list-item-hover) }`). */
   @-moz-document url-prefix("about:networking") {
     tbody tr:nth-child(2n) {
       background-color: color-mix(in srgb, var(--table-row-background-color-alternate) 20%, transparent) !important;
@@ -419,10 +444,10 @@
     }
   }
 
-  /* about:config: the table without a background, its odd rows' stripes at 20%.
+  /* about:config: the table has no background, and the stripes on odd rows are at 20%.
      Firefox: aboutconfig.css (`#prefs { background-color: var(--table-row-background-color) }`,
      `#prefs > tr.odd { background-color: var(--table-row-background-color-alternate) }`,
-     `#prefs > tr:hover { background-color: var(--background-color-list-item-hover) }`) */
+     `#prefs > tr:hover { background-color: var(--background-color-list-item-hover) }`). */
   @-moz-document url-prefix("about:config") {
     #prefs {
       background-color: transparent !important;
@@ -437,10 +462,10 @@
     }
   }
 
-  /* about:processes: the table, the whole page. The rows' hover and selection keep Firefox's
-     colors: nothing here sets the rows'.
+  /* about:processes: the table, which fills the whole page. The rows' hover and selection
+     keep Firefox's colors, because no rule here sets the rows' colors.
      Firefox: aboutProcesses.css (`#process-table { background-color:
-     var(--background-color-box) }`) */
+     var(--background-color-box) }`). */
   @-moz-document url-prefix("about:processes") {
     #process-table {
       background-color: color-mix(in srgb, var(--background-color-box) 20%, transparent) !important;
@@ -448,20 +473,21 @@
   }
 
 
-  /* ---- Backgrounds Not on the Root ---- */
+  /* ---- Backgrounds that aren't on the root ---- */
 
-  /* Pages whose own background is elsewhere: on the body (Firefox View, about:compat,
-     about:pdf), drawn over the whole page (the private window's new tab: a fox tail), or on a
-     sidebar (about:keyboard's: a column beside what scrolls, nothing passes under it, so just
-     transparent, like Settings' and Add-ons' sidebars). The private window's new tab also
-     loses its search box's shadow; the rest of it stays as Firefox has it.
+  /* Pages whose own background is somewhere else: on the body (Firefox View, about:compat,
+     about:pdf), drawn over the whole page (a fox tail on the private window's new tab), or on a
+     sidebar. about:keyboard's sidebar is a column beside what scrolls and nothing passes under
+     it, so it's simply transparent, like the sidebars of Settings and Add-ons. The private
+     window's new tab also loses its search box's shadow; the rest of that page stays as Firefox
+     has it.
      Firefox: firefoxview.css (`body { background-color: var(--fxview-background-color) }`),
      aboutCompat.css (`body { background-color: var(--background-color) }`), aboutPDF.css
      (`body { background-color: var(--background-color-canvas) }`), aboutPrivateBrowsing.css
      (`body::before { position: fixed; background-image: url(privatebrowsing/fox-tail.svg) }`),
      contentSearchHandoffUI.css (`.search-handoff-button { box-shadow:
      var(--box-shadow-level-3) }`), customkeys-sidebar.css (`.customkeys-sidebar { position:
-     sticky; background-color: var(--background-color-canvas) }`) */
+     sticky; background-color: var(--background-color-canvas) }`). */
   @-moz-document url-prefix("about:firefoxview"), url-prefix("about:compat"), url-prefix("about:pdf") {
     body {
       background-color: transparent !important;
@@ -477,12 +503,13 @@
       box-shadow: none !important;
     }
 
-    /* The logo, tagline, subheader and search box sit at the bottom, as the new tab's search
-       box and top sites, right above the info text (its own 30px padding between them):
-       the free space goes above the logo instead of above the info text.
-       Firefox: aboutPrivateBrowsing.css (`.logo-and-wordmark { margin-block:
-       clamp(32px, 10vh, 120px) var(--space-medium) }`, `html.private .info-border {
-       margin-block-start: auto }`, the container a flex column) */
+    /* The logo, the tagline, the subheader and the search box sit at the bottom, like the new
+       tab's search box and top sites, right above the info text, with the info text's own 30px
+       of padding between them. The free space goes above the logo instead of above the info
+       text.
+       Firefox: aboutPrivateBrowsing.css (`.logo-and-wordmark { margin-block: clamp(32px, 10vh,
+       120px) var(--space-medium) }`, `html.private .info-border { margin-block-start: auto }`,
+       and the container, which is a flex column). */
     .container > .logo-and-wordmark {
       margin-block-start: auto !important;
     }
@@ -501,17 +528,18 @@
 
   /* ---- Lists ---- */
 
-  /* about:logins: the header transparent (the page doesn't scroll, nothing passes under it);
-     the list at 20%, as the cards, its header and count row on it without their own (two 20%
-     layers would make about 36%); the selected login in the page's color at 20%, as Firefox
-     gives it the page's color to join the details beside it. Hovered logins keep Firefox's
-     color. The top right menu loses its shadow, as the cards, but keeps its background.
+  /* about:logins: the header is transparent, because the page doesn't scroll and nothing
+     passes under it. The list is at 20%, as the cards are, and its header and count row sit on
+     it without a background of their own, since two layers at 20% would make about 36%. The
+     selected login has the page's color at 20%; Firefox gives it the page's color so that it
+     joins the details beside it. Hovered logins keep Firefox's color. The menu at the top right
+     loses its shadow, as the cards do, but keeps its background.
      Firefox: aboutLogins.css (`header { background-color: var(--background-color-canvas) }`),
      login-list.css (`:host, .meta, .login-list-header { background-color:
      var(--background-color-box) }`), login-list-lit-item.css (`.list-item.selected {
-     background-color: var(--background-color-canvas) }`, in each <list-item>; login-list.css's
-     `.login-list-item.selected` matches nothing any more), menu-button.css (`.menu {
-     box-shadow: var(--popup-box-shadow) }`) */
+     background-color: var(--background-color-canvas) }`, in each <list-item>; the
+     `.login-list-item.selected` rule in login-list.css matches nothing any more),
+     menu-button.css (`.menu { box-shadow: var(--popup-box-shadow) }`). */
   @-moz-document url-prefix("about:logins") {
     header,
     .meta,
@@ -532,16 +560,17 @@
     }
   }
 
-  /* about:downloads: the list's background at 20%, as the cards (its border kept); its items
-     hovered and selected as in the Library's downloads list (userChrome.css, Library Window),
-     focused or not. Firefox gives them no hover; selected, unfocused they took the system's
-     -moz-cellhighlight (light lavender with dark gray text here), focused a Windows 7 style
-     light blue gradient with white bevels, a 1px blue outline and 6px corners.
+  /* about:downloads: the list's background is at 20%, as the cards' is, and its border stays.
+     Hovered and selected items look like those in the Library's downloads list (userChrome.css,
+     "Library window"), with or without the focus. Firefox gives the items no hover color. A
+     selected item without the focus took the system's -moz-cellhighlight (light lavender with
+     dark gray text here); with the focus it got a light blue gradient in the style of Windows 7,
+     with white bevels, a 1px blue outline and 6px corners.
      FRAGILE: the Library's colors, copied from organizer.css (--organizer-hover-background,
      --organizer-selected-background), which only the Library has.
      Firefox: in-content/common-shared.css (`xul|richlistbox { background-color:
      var(--background-color-box) }`), richlistbox.css (`richlistitem[selected]`),
-     downloads/allDownloadsView.css (`#downloadsListBox:focus > richlistitem[selected]`) */
+     downloads/allDownloadsView.css (`#downloadsListBox:focus > richlistitem[selected]`). */
   @-moz-document url-prefix("about:downloads") {
     #downloadsListBox {
       background-color: color-mix(in srgb, var(--background-color-box) 20%, transparent) !important;
@@ -566,8 +595,9 @@
 
 /* ==== New tab (nova) ==== */
 
-/* A color resolved where it's declared (light-dark() included) and inherited as that color:
-   the cards' background for the new tab's buttons, whose insides use another color scheme. */
+/* A color that resolves where it's declared, light-dark() included, and is inherited as that
+   color. It carries the cards' background into the new tab's buttons, whose insides use another
+   color scheme. */
 @property --custom-card-color {
   syntax: '<color>';
   inherits: true;
@@ -579,55 +609,62 @@
   /* ---- Base ---- */
 
   :root {
-    /* rem = 16px, like the rest of the browser, so the --space-* tokens (0.125rem…2rem) land
-       on whole pixels: 2/4/8/12/16/24/32. The new tab sets its root font size to 15px.
-       Firefox: activity-stream.css, `:root { font-size: var(--font-size-root) }` */
+    /* rem is 16px, as in the rest of the browser, so the --space-* tokens (0.125rem to 2rem)
+       land on whole pixels: 2, 4, 8, 12, 16, 24 and 32. The new tab sets its root font size to
+       15px.
+       Firefox: activity-stream.css, `:root { font-size: var(--font-size-root) }`. */
     --font-size-root: 16px !important;
-    /* nova's layout column is a quarter of a 300px ad (IAB Medium Rectangle): 75px. 288px makes
-       it 72px, on the 4px grid; every width built from columns (top sites, search box, story
-       cards, widgets…) follows. Not nova's breakpoints, though: those are written in px.
-       Firefox: activity-stream.css, `:root { --mrec-width: 300px; --col-width: calc(var(--mrec-width) / 4) }` */
+    /* nova's layout column is a quarter of a 300px ad (the IAB Medium Rectangle), which is
+       75px. 288px makes it 72px, on the 4px grid, and every width built from columns (the top
+       sites, the search box, story cards, widgets and others) follows. nova's breakpoints don't
+       follow, because they're written in px.
+       Firefox: activity-stream.css, `:root { --mrec-width: 300px; --col-width:
+       calc(var(--mrec-width) / 4) }`. */
     --mrec-width: 288px !important;
-    /* Frosted glass. Neither Firefox nor nova has a blur token */
+    /* Frosted glass. Neither Firefox nor nova has a token for the blur. */
     --custom-backdrop-blur: 16px;
   }
 
   /* ---- Fonts ---- */
 
-  /* Top site titles use the system font (`.top-site-outer .title { font: caption }`); keep its
-     size, take the UI font */
+  /* The titles of top sites use the system font (`.top-site-outer .title { font: caption }`).
+     They keep its size and take the UI font. */
   .top-site-outer .title {
     font-family: var(--default-font-family) !important;
   }
 
-  /* (Form controls, e.g. the search box: with the other about: pages, above) */
+  /* Form controls, such as the search box, get the UI font with the other about: pages
+     (above). */
 
   /* ---- Page layout ----
-     nova's page (`.container`, container `outer-grid`) is a 3-column grid: 144px side columns
-     (the Firefox logo top left, a single widget top right) and the content column, whose top
-     sites wrap at nova's own breakpoints and hide the sites that don't fit (.nova-hide-for-*).
-     Here instead:
-     - no side columns' contents; the search box and the top sites span the whole row, and the
-       side columns can shrink to nothing, so the page can be as narrow as a row of 4 sites
-       (nova's minimum is 682px);
-     - the search box and the top sites sit at the bottom of the window;
-     - 8 sites a row, 6 below a 652px page, 4 below 500px, all 32 always shown.
-     Firefox: activity-stream.css, `.nova-enabled.container { … }`, `.nova-enabled .top-sites-list`,
-     `.nova-hide-for-*` */
+     nova's page (`.container`, in the container `outer-grid`) is a grid of 3 columns: 144px side
+     columns, which hold the Firefox logo at the top left and a single widget at the top right,
+     and the content column. Its top sites wrap at nova's own breakpoints and hide the sites
+     that don't fit (.nova-hide-for-*). These rules change that:
+     - The side columns' contents are hidden. The search box and the top sites span the whole
+       row, and the side columns can shrink to nothing, so the page can be as narrow as a row
+       of 4 sites; nova's minimum is 682px.
+     - The search box and the top sites sit at the bottom of the window.
+     - A row holds 8 sites, 6 when the page is narrower than 652px and 4 when it's narrower
+       than 500px, and all 32 sites are always shown.
+     Firefox: activity-stream.css, `.nova-enabled.container { … }`,
+     `.nova-enabled .top-sites-list`, `.nova-hide-for-*`. */
   .nova-enabled.container {
     grid-template-columns:
       minmax(0, var(--side-col-width)) minmax(0, var(--content-max-width)) minmax(0, var(--side-col-width)) !important;
-    /* rows 4px apart (nova: 12px, --space-medium), e.g. between the search box and the top sites */
+    /* The rows are 4px apart (nova: 12px, --space-medium), for example between the search box
+       and the top sites. */
     row-gap: 4px !important;
-    /* The page fills the window (below the outer wrapper's 24px top padding). Rows 1–2 (nova:
-       62.5px each, --row-height, for the logo) are sized by what's in them, now nothing; row 3
-       takes the spare height. The search box spans rows 1–3 and sits at their bottom, right
-       above the top sites (row 4), so in a short window it can rise to the top of the page
-       before the page scrolls.
-       The bottom padding is 24px, like the sides; under the last titles there's also the
-       content grid's empty second row (12px gap, --space-medium) and this grid's last row
-       (4px gap, nothing in it), so they end 40px above the window's bottom.
-       Firefox: activity-stream.css, `.nova-enabled.container { grid-template-rows: repeat(2, var(--row-height)) }` */
+    /* The page fills the window below the outer wrapper's 24px top padding. Rows 1 and 2 (in
+       nova 62.5px each, --row-height, for the logo) are sized by what's in them, which here is
+       nothing, and row 3 takes the spare height. The search box spans rows 1 to 3 and sits at
+       their bottom, right above the top sites in row 4, so in a short window it can rise to the
+       top of the page before the page scrolls.
+       The bottom padding is 24px, as at the sides. Under the last titles there are also the
+       content grid's empty second row (a 12px gap, --space-medium) and this grid's last row (a
+       4px gap with nothing in it), so the titles end 40px above the window's bottom.
+       Firefox: activity-stream.css, `.nova-enabled.container { grid-template-rows: repeat(2,
+       var(--row-height)) }`. */
     min-height: calc(100vh - 24px);
     grid-template-rows: auto auto 1fr !important;
     padding-block-end: 24px !important;
@@ -638,17 +675,20 @@
     align-self: end;
   }
 
-  /* The side columns' contents: the Firefox logo (top left, which the search box would run
-     into in a short narrow window) and the single-widget sidebar (top right; only the weather
-     widget goes there, and it isn't offered here: not available in this region/language).
-     Firefox: activity-stream.css, `.nova-enabled .sidebar-inline-start` / `.sidebar-inline-end` */
+  /* The contents of the side columns: the Firefox logo at the top left, which the search box
+     would run into in a short, narrow window, and the single-widget sidebar at the top right.
+     Only the weather widget goes in that sidebar, and Firefox doesn't offer it here, because
+     it isn't available in this region and language.
+     Firefox: activity-stream.css, `.nova-enabled .sidebar-inline-start` and
+     `.sidebar-inline-end`. */
   .nova-enabled :is(.sidebar-inline-start, .sidebar-inline-end) {
     display: none !important;
   }
 
-  /* Sites a row, for the top sites and the search box's width. The queries see the container's
-     content box, the page minus its 24px padding a side: 604px / 452px = a 652px / 500px page,
-     each just wide enough for its row of 8 / 6 sites (n × 72px + (n − 1) × 4px) */
+  /* The number of sites in a row, for the top sites and for the search box's width. The
+     queries see the container's content box, which is the page minus its 24px of padding on
+     each side: 604px and 452px correspond to pages of 652px and 500px, each exactly wide enough
+     for its row of 8 or 6 sites (n × 72px + (n − 1) × 4px). */
   .nova-enabled.container > .search-wrapper,
   .nova-enabled.container .content {
     grid-column: 1 / -1 !important;
@@ -669,8 +709,8 @@
     }
   }
 
-  /* The content grid's own columns are narrower than the page: let the top sites overflow
-     them, centered */
+  /* The content grid's own columns are narrower than the page, so the top sites overflow them
+     and stay centered. */
   .nova-enabled .top-sites-list-wrapper {
     justify-self: unsafe center !important;
     width: max-content !important;
@@ -687,45 +727,49 @@
 
   /* ---- Search box ---- */
 
-  /* 24px above and below it, nothing outside (nova: 32px below). With the 4px row gap and the
-     tile's 8px inside its row (see "Top sites"), the tiles are 36px under the search box.
-     nova drops the padding to 0 in windows up to 700px tall; this keeps it at any height.
+  /* The search box has 24px above and below it and nothing outside that (nova: 32px below).
+     With the 4px gap between rows and the tile's 8px inside its row (see "Top sites"), the
+     tiles are 36px under the search box. nova drops the padding to 0 in windows up to 700px
+     tall; this keeps it at any height.
      Firefox: activity-stream.css, `.search-wrapper { margin-block: var(--space-xxlarge) … }`,
-     `@media (height <= 700px) { .search-wrapper { padding: 0 } }` */
+     `@media (height <= 700px) { .search-wrapper { padding: 0 } }`. */
   .search-wrapper {
     margin-block-end: 0 !important;
     padding-block: var(--space-xlarge) !important;
   }
 
-  /* As wide as the row of tiles: the row minus the 4px between each tile and its column's edge
-     at either end */
+  /* As wide as the row of tiles: the row minus the 4px between each end tile and the edge of
+     its column. */
   .nova-enabled .search-inner-wrapper {
     width: calc(var(--custom-top-sites-per-row) * var(--col-width) + (var(--custom-top-sites-per-row) - 1) * 4px - 2 * 4px) !important;
   }
 
-  /* Frosted, the cards' background (opaque in nova). The input is inside
-     content-search-handoff-ui's shadow DOM; its background comes from this variable.
-     Firefox: contentSearchHandoffUI.css, `#newtab-search-text { background: var(--content-search-handoff-ui-background-color) … }` */
+  /* Frosted with the cards' background (nova's is opaque). The input is inside
+     content-search-handoff-ui's shadow DOM and takes its background from this variable.
+     Firefox: contentSearchHandoffUI.css, `#newtab-search-text { background:
+     var(--content-search-handoff-ui-background-color) … }`. */
   #newtab-search-text {
     --content-search-handoff-ui-background-color: var(--newtab-background-card) !important;
     backdrop-filter: blur(var(--custom-backdrop-blur));
   }
 
-  /* The suggestions dropdown under it (also in content-search-handoff-ui's shadow DOM), frosted
-     the same way. Its parts paint opaque backgrounds of their own on top (the "search with"
-     header, the other engines' row, the settings button: --newtab-background-color(-secondary),
-     which the dropdown redefines for itself); they're made see-through. The highlight on the
-     selected / hovered row stays.
-     Firefox: contentSearchHandoffUI.css, `.contentSearchSuggestionTable { …; background-color: var(--newtab-background-color) }` */
+  /* The suggestions dropdown under the search box, also in content-search-handoff-ui's shadow
+     DOM, is frosted the same way. Some of its parts paint opaque backgrounds of their own on
+     top: the "search with" header, the row of other engines and the settings button, in
+     --newtab-background-color and --newtab-background-color-secondary, which the dropdown
+     redefines for itself. Those backgrounds are made transparent. The highlight on the selected
+     or hovered row stays.
+     Firefox: contentSearchHandoffUI.css, `.contentSearchSuggestionTable { …; background-color:
+     var(--newtab-background-color) }`. */
   .contentSearchSuggestionTable {
     background-color: var(--newtab-background-card) !important;
     backdrop-filter: blur(var(--custom-backdrop-blur));
-    /* rounded like the top site tiles (nova: square) */
+    /* Rounded like the top site tiles (nova's corners are square). */
     border-radius: var(--border-radius-medium) !important;
   }
 
-  /* the settings button is the dropdown's last row: its hover highlight gets the same bottom
-     corners */
+  /* The settings button is the dropdown's last row, so its hover highlight gets the same
+     bottom corners. */
   .contentSearchSuggestionTable > .contentSearchSettingsButton {
     border-end-start-radius: var(--border-radius-medium) !important;
     border-end-end-radius: var(--border-radius-medium) !important;
@@ -737,33 +781,37 @@
 
   /* ---- Top sites ---- */
 
-  /* 12px apart: the 64px tiles sit centered in 72px columns (4px either side), with a 4px gap
-     between the columns (nova's is 12px, --space-medium). Grown to 72px on hover, a tile is
-     8px from its neighbours' tiles.
-     Rows 12px apart (nova: 16px). A tile sits at the bottom of its 72px row (`align-self:
-     end`), 8px down, so a title is 20px from the next row's tile (16px on hover).
-     Firefox: activity-stream.css, `.nova-enabled .top-sites-list { column-gap: …; row-gap: … }` */
+  /* The tiles are 12px apart: the 64px tiles sit centered in 72px columns, with 4px on either
+     side, and the columns have a 4px gap between them (nova's is 12px, --space-medium). When a
+     tile grows to 72px on hover, it's 8px from the tiles next to it.
+     The rows are 12px apart (nova: 16px). A tile sits at the bottom of its 72px row
+     (`align-self: end`), 8px down, so a title is 20px from the tile in the next row, or 16px
+     while that tile is hovered.
+     Firefox: activity-stream.css, `.nova-enabled .top-sites-list { column-gap: …; row-gap: … }`. */
   .top-sites-list {
     column-gap: 4px !important;
     row-gap: 12px !important;
   }
 
-  /* Frosted backdrop behind each icon (its translucent 64px .tile, 80% in nova) */
+  /* A frosted backdrop behind each icon: its translucent 64px .tile, which is at 80% in nova. */
   .top-site-outer .tile {
     backdrop-filter: blur(var(--custom-backdrop-blur));
   }
 
-  /* …and it stays that way on hover / keyboard focus, where nova makes it opaque.
-     Firefox: activity-stream.css, `… .top-site-outer:is(:has(.top-site-inner:hover), …) .tile { background-color: var(--newtab-background-color-secondary) }` */
+  /* The backdrop stays the same on hover and on keyboard focus, where nova makes it opaque.
+     Firefox: activity-stream.css, `… .top-site-outer:is(:has(.top-site-inner:hover), …) .tile {
+     background-color: var(--newtab-background-color-secondary) }`. */
   .top-sites-list:not(.dnd-active) .top-site-outer:is(:has(.top-site-inner:hover), :has(.top-site-inner :focus-visible)) .tile {
     background-color: var(--newtab-background-card) !important;
   }
 
-  /* On hover nova grows the 64px tile to the column width from its top edge, so the icon
-     inside moves up. Grow it to 72px around its center instead: the -4px block margins keep
-     its place in the layout (horizontally it's centered by `margin: 0 auto` already), so the
-     icon and title stay put. Only with motion allowed, as nova's.
-     Firefox: activity-stream.css, `@media (prefers-reduced-motion: no-preference) { … .tile { width: var(--col-width); height: var(--col-width) } }` */
+  /* On hover nova grows the 64px tile to the column's width from its top edge, which moves the
+     icon inside it up. Here the tile grows to 72px around its center instead. The -4px block
+     margins keep its place in the layout, and horizontally `margin: 0 auto` already centers
+     it, so the icon and the title stay where they are. It grows only when motion is allowed,
+     as nova's tile does.
+     Firefox: activity-stream.css, `@media (prefers-reduced-motion: no-preference) { … .tile {
+     width: var(--col-width); height: var(--col-width) } }`. */
   @media (prefers-reduced-motion: no-preference) {
     .top-site-outer .tile {
       transition: width 0.1s ease-out, height 0.1s ease-out, margin-block 0.1s ease-out !important;
@@ -775,9 +823,10 @@
       margin-block: -4px !important;
     }
 
-    /* The icon grows with it, 40px → 48px. The tile centers it, and the image follows the
-       wrapper's size (height: 100%), so it's laid out at 48px rather than scaled up.
-       Firefox: activity-stream.css, `.top-site-outer .tile .icon-wrapper { width: 40px; … }` */
+    /* The icon grows with the tile, from 40px to 48px. The tile centers it, and the image
+       follows the wrapper's size (height: 100%), so it's laid out at 48px instead of being
+       scaled up.
+       Firefox: activity-stream.css, `.top-site-outer .tile .icon-wrapper { width: 40px; … }`. */
     .top-site-outer .tile .icon-wrapper {
       transition: width 0.1s ease-out, height 0.1s ease-out;
     }
@@ -788,12 +837,13 @@
     }
   }
 
-  /* The pin and the menu button sit at fixed spots in the column (6px / 2px from its top
-     corners), which matched the corners of nova's column-wide hovered tile. Anchor them to the
-     tile itself instead, so they follow its corners as it grows, both centered 12px from its
-     edges: the 12px pin 6px in, the 24px menu button flush with the corner.
-     `anchor-scope` keeps each one to its own site's tile.
-     Firefox: activity-stream.css, `.top-site-outer .icon-pin-small` / `.context-menu-button` */
+  /* nova places the pin and the menu button at fixed spots in the column, 6px and 2px from its
+     top corners, which matched the corners of nova's hovered tile at the column's width. Here
+     they're anchored to the tile itself, so they follow its corners as it grows. Both are
+     centered 12px from the tile's edges: the 12px pin sits 6px in, and the 24px menu button is
+     flush with the corner. `anchor-scope` keeps each of them on the tile of its own site.
+     Firefox: activity-stream.css, `.top-site-outer .icon-pin-small` and
+     `.context-menu-button`. */
   .top-site-outer {
     anchor-scope: --custom-tile, --custom-menu-button;
   }
@@ -815,12 +865,13 @@
     anchor-name: --custom-menu-button;
   }
 
-  /* The menu it opens: a corner on the button's opposite corner. panel-list's script picks the
-     side (valign / align attributes: below unless there's no room, starting at the button's
-     left unless it would overflow) and sets left/top, rounded to whole pixels, so it ends up
-     half a pixel off when the button sits on a half pixel. Anchor it to the button exactly
-     instead, on the side the script picked.
-     Firefox: panel-list.mjs, setAlign() */
+  /* The menu that the button opens has a corner on the button's opposite corner.
+     panel-list's script picks the side with the valign and align attributes: below the button
+     unless there's no room, and starting at the button's left edge unless it would overflow.
+     It sets left and top rounded to whole pixels, so the menu ends up half a pixel off when the
+     button sits on a half pixel. Here the menu is anchored to the button exactly, on the side
+     that the script picked.
+     Firefox: panel-list.mjs, setAlign(). */
   .top-site-outer panel-list[valign='bottom'] {
     top: anchor(--custom-menu-button bottom) !important;
     bottom: auto !important;
@@ -841,14 +892,15 @@
     right: anchor(--custom-menu-button right) !important;
   }
 
-  /* Title outline (top sites, and the widgets section's heading), so it reads over any part
-     of the wallpaper: the letters in the page background color, a 1px outline in the text
-     color (dark on a light wallpaper, light on a dark one) painted under them (the stroke is
-     centered on the glyph edge, so 2px wide shows 1px outside), and a glow in the text color
-     around that. Shadows are cast by the letters alone and painted under the outline, so the
-     glow has to reach past it. The private window's new tab does the same
-     (install/firefox.cfg).
-     Firefox: activity-stream.css, `.top-site-outer .title { color: var(--newtab-contextual-text-primary-color) }` */
+  /* An outline on the titles (of the top sites and of the widgets section's heading), so that
+     they read over any part of the wallpaper. The letters are in the page's background color,
+     with a 1px outline in the text color painted under them; the text color is dark on a light
+     wallpaper and light on a dark one. The stroke is centered on the edge of each glyph, so a
+     2px stroke shows 1px outside it. A glow in the text color surrounds the outline. Only the
+     letters cast shadows, and the shadows are painted under the outline, so the glow has to
+     reach past the outline. The private window's new tab does the same (install/firefox.cfg).
+     Firefox: activity-stream.css, `.top-site-outer .title { color:
+     var(--newtab-contextual-text-primary-color) }`. */
   .top-site-outer .title,
   .widgets-title-heading h1 {
     color: var(--newtab-background-color) !important;
@@ -859,10 +911,12 @@
       0 0 6px color-mix(in srgb, var(--newtab-contextual-text-primary-color) 50%, transparent);
   }
 
-  /* Titles: one line (nova: up to two, always reserving two), 16px line height (nova: the
-     font's normal one, ~16.3px for Noto Sans and more for the CJK fallback, so titles with
-     Chinese were taller), still 8px below the tile's row.
-     Firefox: activity-stream.css, `.top-sites-list .top-site-outer .title .title-label { min-height: 2lh; … }` */
+  /* Titles take one line, where nova allows up to two and always reserves room for two. Their
+     line height is 16px; nova uses the font's normal line height, about 16.3px for Noto Sans
+     and more for the CJK fallback font, so titles with Chinese were taller. They stay 8px below
+     the tile's row.
+     Firefox: activity-stream.css, `.top-sites-list .top-site-outer .title .title-label {
+     min-height: 2lh; … }`. */
   .top-site-outer .title .title-label {
     line-height: 16px !important;
     min-height: 1lh !important;
@@ -870,10 +924,10 @@
     -webkit-line-clamp: none !important;
   }
 
-  /* ---- Popup menus (top sites, widgets…) ---- */
+  /* ---- Popup menus (top sites, widgets and others) ---- */
 
-  /* Frosted like the rest (the font is set with the other about: pages, above).
-     Firefox: panel-list.css, `background-color: var(--panel-list-background-color)` */
+  /* Frosted like the rest; their font is set with the other about: pages (above).
+     Firefox: panel-list.css, `background-color: var(--panel-list-background-color)`. */
   panel-list {
     --panel-list-background-color: var(--newtab-background-card) !important;
     backdrop-filter: blur(var(--custom-backdrop-blur));
@@ -881,15 +935,16 @@
 
   /* ---- Customize button (bottom right) ---- */
 
-  /* Frosted: the cards' background instead of the accent color, and a blur. No change on
-     hover; pressed gets darker, by as much as nova's pressed accent color does (#764EDD →
-     #3E2976: OKLCH lightness 0.547 → 0.352, × 0.644).
-     The circle is inside moz-button's shadow DOM, so the variables are set on the host (they
-     inherit in) and the blur goes on the host, rounded to the same shape. The circle itself is
-     color-scheme: light (for white text on the accent color), which would turn the card's
-     light-dark() white there: --custom-card-color resolves it on the host (the page's scheme)
-     and passes the resolved color in.
-     Firefox: moz-button.css, `&[type="primary"] { background-color: var(--button-background-color-primary) }` */
+  /* Frosted: the cards' background instead of the accent color, and a blur. Hovering doesn't
+     change it, and pressing makes it darker by as much as nova's pressed accent color is darker
+     (#764EDD to #3E2976, an OKLCH lightness of 0.547 to 0.352, × 0.644).
+     The circle is inside moz-button's shadow DOM, so the variables are set on the host, where
+     they're inherited inside, and the blur goes on the host, rounded to the same shape. The
+     circle itself has color-scheme: light, for white text on the accent color, and that would
+     turn the card's light-dark() color white inside it. --custom-card-color resolves the color
+     on the host, in the page's scheme, and passes the resolved color in.
+     Firefox: moz-button.css, `&[type="primary"] { background-color:
+     var(--button-background-color-primary) }`. */
   moz-button.open-customization-button {
     --custom-card-color: var(--newtab-background-card);
     --button-background-color-primary: var(--custom-card-color) !important;
@@ -901,16 +956,16 @@
 
   /* ---- Customize panel ---- */
 
-  /* 418px wide in nova, sized for the 15px root (= 27.87rem), but its contents are in rem: at
-     16px its padding alone grows from 22.5px to 24px a side. 28rem keeps the same proportion
-     (448px).
-     Firefox: activity-stream.css, `.customize-menu.nova-enabled { width: 418px }` */
+  /* nova makes the panel 418px wide, sized for the 15px root (27.87rem), but its contents are
+     sized in rem, so at 16px its padding alone grows from 22.5px to 24px on each side. 28rem
+     (448px) keeps the same proportions.
+     Firefox: activity-stream.css, `.customize-menu.nova-enabled { width: 418px }`. */
   .customize-menu.nova-enabled {
     width: 28rem !important;
   }
 
-  /* Frosted: the cards' background (80% instead of the panel's 96%) and a blur.
-     Firefox: activity-stream.css, `.customize-menu { --customize-menu-bg: color-mix(…) }` */
+  /* Frosted: the cards' background, at 80% instead of the panel's 96%, and a blur.
+     Firefox: activity-stream.css, `.customize-menu { --customize-menu-bg: color-mix(…) }`. */
   .customize-menu {
     --customize-menu-bg: var(--newtab-background-card) !important;
   }
@@ -919,15 +974,16 @@
     backdrop-filter: blur(var(--custom-backdrop-blur));
   }
 
-  /* The "manage more settings" footer covers the list scrolling under it by painting the panel
-     background again, plus a 40px fade above it. On a translucent panel that second layer
-     shows as a darker block (and a blur on the footer only sees the panel: backdrop root).
-     Instead the footer is transparent and the scrolling list fades out above it: fully gone
-     under the footer, fading over the 40px above, as nova's fade did. The footer is 72px tall
-     (24px padding + 24px link + 24px padding) at the bottom of the panel, but the list stops
-     16px short of it (the panel's bottom padding), so 56px of the list is under it.
-     FRAGILE: measured; re-measure if the panel or the footer changes.
-     Firefox: activity-stream.css, `.customize-menu-content .manage-settings-footer` */
+  /* The "manage more settings" footer covers the list that scrolls under it by painting the
+     panel's background again, with a 40px fade above it. On a translucent panel that second
+     layer shows as a darker block, and a blur on the footer would see only the panel, because
+     the panel is the backdrop root. Here the footer is transparent and the scrolling list fades
+     out above it instead: the list is fully hidden under the footer and fades over the 40px
+     above it, as nova's fade did. The footer is 72px tall (24px of padding, a 24px link and
+     24px of padding) at the bottom of the panel, but the list stops 16px short of the bottom
+     (the panel's bottom padding), so 56px of the list is under the footer.
+     FRAGILE: these values are measured; measure them again if the panel or the footer changes.
+     Firefox: activity-stream.css, `.customize-menu-content .manage-settings-footer`. */
   .customize-menu-content .manage-settings-footer {
     background: none !important;
   }
@@ -941,16 +997,17 @@
   }
 
   /* The subpanels slide in over the whole panel with an opaque background
-     (--newtab-background-color-secondary), covering its frosted glass. Make them see-through
-     and hide what they cover instead: the main list and the footer, while `.subpanel-open` is
-     set. The subpanels live inside the main list, so they're made visible again, and the list's
-     bottom fade (mask above) is dropped as it would cut them too.
-     There are four (CUSTOMIZE_SUBPANELS in the bundle): sections, themes and widgets
-     (*-mgmt-panel) and a wallpaper category ("Your images" and the others,
-     .wallpaper-list.category). FRAGILE: a new kind of subpanel shows up blank until it's added
-     here.
-     Firefox: activity-stream.css, `.sections-mgmt-panel, .widgets-mgmt-panel, .themes-mgmt-panel`
-     and `.wallpaper-list.category { background-color: … }` */
+     (--newtab-background-color-secondary), which covers the panel's frosted glass. Here they're
+     transparent, and what they cover is hidden instead while `.subpanel-open` is set: the main
+     list and the footer. The subpanels are inside the main list, so they're made visible again,
+     and the list's fade at the bottom (the mask above) is dropped, because it would cut them
+     too.
+     There are four subpanels (CUSTOMIZE_SUBPANELS in the bundle): sections, themes and widgets
+     (*-mgmt-panel), and a wallpaper category ("Your images" and the others,
+     .wallpaper-list.category).
+     FRAGILE: a new kind of subpanel shows up blank until it's added here.
+     Firefox: activity-stream.css, `.sections-mgmt-panel, .widgets-mgmt-panel,
+     .themes-mgmt-panel` and `.wallpaper-list.category { background-color: … }`. */
   :is(.sections-mgmt-panel, .widgets-mgmt-panel, .themes-mgmt-panel, .wallpaper-list.category) {
     background-color: transparent !important;
     visibility: visible;
@@ -964,12 +1021,14 @@
     mask-image: none;
   }
 
-  /* With the subpanels see-through, the panel's close button (top right) shows through them,
-     but the subpanels sit above its row (z-index 2 vs 1) and their header spans the width, so
-     clicking it hit the subpanel. Lift the row above them; it still closes the whole panel.
-     The row spans the panel's width, so it lets clicks through to the subpanel's back button
-     under it; only the close button takes them.
-     Firefox: activity-stream.css, `.customize-menu-content .close-button-wrapper { z-index: 1 }` */
+  /* With the subpanels transparent, the panel's close button at the top right shows through
+     them. The subpanels sit above its row (z-index 2 against 1) and their header spans the
+     panel's width, so a click on the button reached the subpanel. The row is lifted above the
+     subpanels, and the button still closes the whole panel. Because the row spans the panel's
+     width, it lets clicks through to the subpanel's back button under it; only the close button
+     takes clicks.
+     Firefox: activity-stream.css, `.customize-menu-content .close-button-wrapper {
+     z-index: 1 }`. */
   .customize-menu-content .close-button-wrapper {
     z-index: 3 !important;
     pointer-events: none;
@@ -979,24 +1038,25 @@
     }
   }
 
-  /* Wallpaper position, which Firefox has no UI for. An uploaded wallpaper's position is part
-     of its file name (wallpaper/library/v1-<type>-<theme>-<position>-<number>-<uuid>); at every
-     startup Firefox copies it into the pref
-     browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.position, which the page
-     uses as the background-position (also whenever a saved wallpaper is applied, live). So
-     changing that pref doesn't last: `task wallpaper:position -- <position> [number]` renames
-     the file instead (Firefox closed; without arguments it lists them). Nine positions:
+  /* The wallpaper's position, for which Firefox has no UI. An uploaded wallpaper's position is
+     part of its file name (wallpaper/library/v1-<type>-<theme>-<position>-<number>-<uuid>). At
+     every startup, and whenever a saved wallpaper is applied (live), Firefox copies the
+     position into the pref
+     browser.newtabpage.activity-stream.newtabWallpapers.customWallpaper.position, which the
+     page uses as the background-position. A change to the pref therefore doesn't last, so
+     `task wallpaper:position -- <position> [number]` renames the file instead. Firefox must be
+     closed; without arguments the task lists the wallpapers. There are nine positions:
        topleft     top     topright
        left        center  right
        bottomleft  bottom  bottomright
-     Uploads are always named "center". With background-size: cover it only moves the image
-     along the axis that gets cropped.
-     This shows the same note under the panel's wallpaper toggle (pseudo-element text, so it
-     can't be selected or copied).
-     FRAGILE: #wallpapers-toggle is nova's moz-toggle; a ::after on the host renders after its
-     shadow content.
+     Uploads are always named "center". With background-size: cover, the position moves the
+     image only along the axis that gets cropped.
+     This rule shows the same note under the panel's wallpaper toggle, as pseudo-element text,
+     so it can't be selected or copied.
+     FRAGILE: #wallpapers-toggle is nova's moz-toggle, and a ::after on the host renders after
+     its shadow content.
      Firefox: newtab's lib/Wallpapers/WallpaperFileNames.mjs and WallpaperFeed.sys.mjs
-     (broadcastAppliedWallpaper()) */
+     (broadcastAppliedWallpaper()). */
   #wallpapers-toggle::after {
     content: '位置：關閉 Firefox 後執行\A'
       'task wallpaper:position -- <位置> [編號]\A'
@@ -1017,29 +1077,31 @@
   /* ---- Widgets ---- */
 
   /* Frosted widget cards: the ones with nova's translucent card background
-     (--newtab-background-card, 80%): clocks, focus timer, lists, picture of the day, stocks,
-     recent searches, the "add widget" button, and the story cards.
-     Firefox: activity-stream.css, `.nova-enabled .clocks-widget { background-color: var(--newtab-background-card) }`, … */
+     (--newtab-background-card, 80%), which are the clocks, the focus timer, lists, the picture
+     of the day, stocks, recent searches, the "add widget" button and the story cards.
+     Firefox: activity-stream.css, `.nova-enabled .clocks-widget { background-color:
+     var(--newtab-background-card) }`, and the same for the others. */
   .nova-enabled :is(.clocks-widget, .focus-timer, .lists, .picture-of-the-day, .stocks, .recent-searches, .widgets-add-button),
   :is(.ds-card-grid, .widgets-row-ad-cell) .sections-card-ui {
     backdrop-filter: blur(var(--custom-backdrop-blur));
   }
 
-  /* …and they stay that way on hover / focus, where nova makes them opaque */
+  /* The cards stay the same on hover and focus, where nova makes them opaque. */
   .nova-enabled :is(.clocks-widget, .focus-timer, .lists, .picture-of-the-day, .stocks, .recent-searches, .widgets-add-button):is(:hover, :focus-within),
   :is(.ds-card-grid, .widgets-row-ad-cell) .sections-card-ui:hover {
     background-color: var(--newtab-background-card) !important;
   }
 
-  /* The widgets section's buttons: "expand widgets" (next to the heading), its menu button
-     (top right) and "show fewer widgets" (bottom). Frosted like the customize button: the
-     cards' background, no change on hover, darker when pressed, and no border. nova gives
-     them the light color scheme over a light wallpaper (dark text, accent border on the
-     expand button); here the cards' dark one, so their text and icons read on the dark card
-     color. They're a default, a ghost and a muted moz-button, each type with its own set of
-     variables. (The heading's outline is with the top site titles'.)
-     Firefox: activity-stream.css, `.lightWallpaper .nova-enabled .widgets-section-container … { color-scheme: light }`,
-     moz-button.css `&[type~="ghost"]` / `&[type~="muted"]` */
+  /* The widgets section's buttons: "expand widgets" next to the heading, its menu button at the
+     top right and "show fewer widgets" at the bottom. They're frosted like the customize button:
+     the cards' background, no change on hover, darker when pressed, and no border. Over a light
+     wallpaper nova gives them the light color scheme, with dark text and an accent border on
+     the expand button. Here they get the cards' dark scheme, so that their text and icons read
+     on the dark card color. They're a default, a ghost and a muted moz-button, and each type
+     has its own set of variables. The heading's outline is set with the titles of the top
+     sites.
+     Firefox: activity-stream.css, `.lightWallpaper .nova-enabled .widgets-section-container …
+     { color-scheme: light }`, moz-button.css `&[type~="ghost"]` and `&[type~="muted"]`. */
   moz-button:is(.widgets-expand-button, .widgets-header-context-menu-button, .widgets-row-toggle) {
     color-scheme: dark !important;
     --custom-card-color: var(--newtab-background-card);
@@ -1055,8 +1117,8 @@
     --button-background-color-muted-hover: var(--custom-card-color) !important;
     --button-background-color-muted-active: var(--custom-card-color-pressed) !important;
     --button-background-color-muted-selected: var(--custom-card-color) !important;
-    /* the border is `border: var(--button-border)`, already resolved at the root with the
-       accent color, so it's replaced whole; the other states set only its color */
+    /* The border is `border: var(--button-border)`, which is already resolved at the root
+       with the accent color, so it's replaced whole; the other states set only its color. */
     --button-border: var(--button-border-width) solid transparent !important;
     --button-border-color-hover: transparent !important;
     --button-border-color-active: transparent !important;
@@ -1064,11 +1126,12 @@
     backdrop-filter: blur(var(--custom-backdrop-blur));
   }
 
-  /* nova paints the menu button's background through `::part(button)` (transparent, with the
-     hover and pressed colors on top), which a user sheet can't reach. So the card is painted on
-     the button itself instead, and nova's hover / pressed layers are made transparent.
-     Must come after the rule above (same specificity).
-     Firefox: activity-stream.css, `.widgets-header-context-menu .widgets-header-context-menu-button::part(button)` */
+  /* nova paints the menu button's background through `::part(button)`, transparent with the
+     hover and pressed colors on top, and a user sheet can't reach that part. The card is
+     painted on the button itself instead, and nova's hover and pressed layers are made
+     transparent. This rule must come after the rule above, which has the same specificity.
+     Firefox: activity-stream.css, `.widgets-header-context-menu
+     .widgets-header-context-menu-button::part(button)`. */
   moz-button.widgets-header-context-menu-button {
     background-color: var(--custom-card-color);
     --button-background-color-hover: transparent !important;
@@ -1097,14 +1160,14 @@
 
 /* ==== Screenshots ==== */
 
-/* The buttons by a selected region (cancel, copy, download) frosted: the page's color at 60%
-   (as dark as the context menus' Menu color over their acrylic) over a 16px blur; at 80%, as
-   the new tab's surfaces, the blur didn't show. The overlay is anonymous content Firefox
-   puts into the page, with a sheet of its own; a user sheet still reaches into it. Scoped to
-   the overlay's root, since a page can use the same id.
+/* The buttons beside a selected region (cancel, copy, download) are frosted: the page's color
+   at 60% over a 16px blur. That's as dark as the Menu color over the context menus' acrylic; at
+   80%, as on the new tab's surfaces, the blur didn't show. The overlay is anonymous content that
+   Firefox puts into the page, with a sheet of its own, and a user sheet still reaches into it.
+   The rule is limited to the overlay's root, because a page can use the same id.
    FRAGILE: the overlay's markup (ScreenshotsOverlayChild.sys.mjs).
    Firefox: screenshots/overlay/overlay.css (`#buttons-container { background-color:
-   var(--background-color-canvas) }`) */
+   var(--background-color-canvas) }`). */
 #screenshots-component > #buttons-container {
   background-color: color-mix(in srgb, var(--background-color-canvas) 60%, transparent) !important;
   backdrop-filter: blur(16px) !important;
@@ -1113,9 +1176,9 @@
 
 /* ==== View source ==== */
 
-/* The code font and its features, as in DevTools; the size stays Firefox's monospace size
+/* The code font and its features, as in DevTools. The size stays Firefox's monospace size
    (font.size.monospace.*, 16px here).
-   Firefox: viewsource.css, `#viewsource { font-family: monospace }` */
+   Firefox: viewsource.css, `#viewsource { font-family: monospace }`. */
 @-moz-document url-prefix("view-source:") {
   #viewsource {
     font-family: var(--monospace-font-family) !important;
@@ -1126,8 +1189,8 @@
 
 /* ==== DevTools ==== */
 
-/* The panels (console, inspector, debugger…) are chrome://devtools documents; the toolbox frame
-   around them became about:devtools-toolbox in Firefox 159 */
+/* The panels (the console, the inspector, the debugger and others) are chrome://devtools
+   documents. The toolbox frame around them became about:devtools-toolbox in Firefox 159. */
 @-moz-document url-prefix("chrome://devtools"), url-prefix("about:devtools") {
   :root[platform='mac'],
   :root[platform='win'],
@@ -1140,21 +1203,22 @@
   :root {
     --monospace-font-feature-settings:
       'calt', 'cv02', 'cv03', 'cv31', 'cv96', 'cv97', 'cv98', 'cv99', 'ss05', 'ss07', 'ss08', 'ss11';
-    /* DevTools sets this with a more specific :root rule */
+    /* DevTools sets this with a more specific :root rule. */
     --theme-code-font-size: 12px !important;
   }
 
-  /* Code areas: .devtools-monospace text, the console input and older editors (CodeMirror 5),
-     the debugger / style editor (CodeMirror 6). The cv/ss features are Maple Mono's, so they
-     go only where the monospace font is used. */
+  /* Code areas: .devtools-monospace text, the console input, older editors (CodeMirror 5) and
+     the debugger and style editor (CodeMirror 6). The cv and ss features are Maple Mono's, so
+     they're set only where the monospace font is used. */
   .devtools-monospace,
   .CodeMirror,
   .cm-editor {
     font-feature-settings: var(--monospace-font-feature-settings) !important;
   }
 
-  /* Form controls default to the system font instead of inheriting the UI font. Not
-     !important, so DevTools' own monospace inputs (e.g. the rule view editor) keep theirs */
+  /* Form controls use the system font by default instead of inheriting the UI font. This rule
+     isn't !important, so DevTools' own monospace inputs (such as the rule view's editor) keep
+     their font. */
   button,
   input,
   select,

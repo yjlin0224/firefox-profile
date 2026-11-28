@@ -1,5 +1,5 @@
-// Reload userChrome.css (and its @import tree) from disk without restarting Firefox.
-// Run by lib/reload.mjs (task reload, deploy and watch); also: task eval -- reload.js
+// Reloads userChrome.css and the sheets it imports from disk, without restarting Firefox.
+// lib/reload.mjs runs it (for task reload, deploy and watch); task eval -- reload.js runs it too.
 ;(async () => {
   const win =
     [...Services.wm.getEnumerator('navigator:browser')].find(
@@ -23,7 +23,8 @@
   }
   await reparse(root)
 
-  // Reparsing does not invalidate the user origin; registering a throwaway user sheet does.
+  // Parsing the sheets again doesn't invalidate the user origin, but registering a temporary user
+  // sheet does.
   const kick = Services.io.newURI(`data:text/css,/*reload ${Date.now()}*/`)
   sss.loadAndRegisterSheet(kick, sss.USER_SHEET)
   sss.unregisterSheet(kick, sss.USER_SHEET)

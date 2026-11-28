@@ -49,7 +49,7 @@
       g.stroke()
     }
   g.setLineDash([])
-  // horizontal guide at the page area's top edge
+  // A horizontal guide at the top edge of the page area
   const top = R(doc.querySelector('.browserContainer')).y
   g.strokeStyle = 'rgba(255,45,85,0.9)'
   g.beginPath()
@@ -59,7 +59,7 @@
   g.fillStyle = '#ff2d55'
   g.font = 'bold 15px sans-serif'
   g.fillText(`頁面區頂端 y=${top}`, X(260) - 40, Y(top) - 6)
-  // 4px gap label between toolbar icon bottom and first pinned
+  // Labels the 4px gap between the bottom of the toolbar icons and the first pinned tab.
   const pin = R(doc.querySelector('#pinned-tabs-container .tabbrowser-tab .tab-background'))
   g.fillStyle = '#ff2d55'
   g.fillText(

@@ -1,23 +1,25 @@
-// The Firefox install folder's autoconfig: the repo's install/ mirrors that folder (like
-// profile/ mirrors the profile), its files copied to the same paths there. Firefox reads them
-// at startup.
+// The autoconfig in the Firefox install folder. The repo's install/ mirrors that folder, as
+// profile/ mirrors the profile, and its files are copied to the same paths there. Firefox reads
+// them at startup.
 //
 // The install folder is under Program Files, so install and remove run host/autoconfig.ps1 as
-// administrator (a UAC prompt). What runs and what gets written there comes from the repo's
-// last commit, never the working tree: the UAC prompt only says "Windows PowerShell", and the
-// repo is writable by anything running as the user, so a change made behind your back would
-// otherwise run, and land in the install folder, with administrator rights. Hence:
-//   - install/ and the .ps1 must have no uncommitted changes (or the task refuses);
+// administrator, which shows a UAC prompt. What runs and what gets written there always comes
+// from the repo's last commit, never from the working tree. The UAC prompt only says "Windows
+// PowerShell", and anything running as the user can write to the repo, so otherwise a change
+// made behind your back would run, and land in the install folder, with administrator rights.
+// That's why:
+//   - install/ and the .ps1 must have no uncommitted changes, or the task refuses to run;
 //   - the .ps1's text is passed inline, from the commit;
-//   - the files go through a payload file whose SHA-256 is passed along; the elevated script
-//     reads it once and writes it only if the hash matches.
-// Before the prompt, the commit and each file's SHA-256 are printed, and it waits for a key:
-// check them first. That needs a terminal; without one (e.g. Claude Code's !, which shows the
-// output only at the end) it stops there, unless --yes.
+//   - the files go through a payload file whose SHA-256 is passed along, and the elevated script
+//     reads the payload once and writes it only if the hash matches.
+// Before the prompt, the script prints the commit and each file's SHA-256 and waits for a key,
+// so that you can check them first. That needs a terminal. Without one (for example, with
+// Claude Code's !, which shows the output only at the end) the script stops there, unless it's
+// given --yes.
 //
 // Usage: node scripts/autoconfig.mjs <install | check | remove> [--yes]
 //   --yes: don't wait for a key before the UAC prompt.
-//   check: compares the install folder with install/ (read-only). It only warns, so
+//   check: compares the install folder with install/ and changes nothing. It only warns, so
 //   `task check` passes on a machine without the autoconfig.
 import { execFileSync, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
@@ -33,7 +35,7 @@ if (!['install', 'check', 'remove'].includes(action) || flags.some((f) => f !== 
 const dir = installDir()
 const PS1 = 'scripts/host/autoconfig.ps1'
 
-// install/'s files, as paths relative to it
+// The files in install/, as paths relative to install/
 function repoFiles(sub = '') {
   return fs.readdirSync(path.join(repoInstallDir, sub), { withFileTypes: true }).flatMap((e) => {
     const rel = path.join(sub, e.name)
@@ -61,7 +63,8 @@ function print(files) {
 const git = (...args) => execFileSync('git', ['-C', repoDir, ...args], { maxBuffer: 1 << 24 })
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 
-// The commit's install/ and .ps1, after checking the working tree has nothing else
+// The commit's install/ and .ps1, after checking that the working tree has no uncommitted
+// changes to them
 function committed() {
   const changes = git('status', '--porcelain', '--untracked-files=all', '--', 'install', PS1)
     .toString()
@@ -83,7 +86,7 @@ function committed() {
   return { commit, files, script: git('show', `HEAD:${PS1}`).toString() }
 }
 
-// Waits for a key before the UAC prompt; false on Ctrl+C
+// Waits for a key before the UAC prompt; returns false on Ctrl+C
 function keyPressed() {
   if (flags.includes('--yes')) return Promise.resolve(true)
   if (!process.stdin.isTTY) {
@@ -105,8 +108,8 @@ function keyPressed() {
   })
 }
 
-// Runs the commit's .ps1 as administrator and waits for it; returns its exit code and the
-// error it logged
+// Runs the commit's .ps1 as administrator and waits for it. Returns its exit code and the error
+// that it logged.
 function elevated(act, { script, files }) {
   fs.mkdirSync(outDir, { recursive: true })
   const payload = path.join(outDir, 'autoconfig-payload.json')
@@ -121,10 +124,10 @@ function elevated(act, { script, files }) {
     `& {\n${script}\n} -Action ${act} -Target ${q(dir)} -Payload ${q(payload)}` +
     ` -PayloadHash ${sha256(bytes)} -Log ${q(log)}; exit 0`
   const encoded = Buffer.from(inner, 'utf16le').toString('base64')
-  // The elevated command line is limited to 32767 characters
+  // The elevated command line is limited to 32767 characters.
   if (encoded.length > 30000) throw new Error(`${PS1} is too long to pass inline`)
-  // Given on stdin, so this outer command has no length limit (and needs no escaping). Declining
-  // the prompt makes Start-Process fail: exit 1
+  // The command is given on stdin, so this outer command has no length limit and needs no
+  // escaping. Declining the prompt makes Start-Process fail with exit code 1.
   const outer =
     `try { $p = Start-Process powershell -Verb RunAs -Wait -PassThru -WindowStyle Hidden` +
     ` -ErrorAction Stop -ArgumentList '-NoProfile -NonInteractive -EncodedCommand ${encoded}';` +
@@ -161,7 +164,8 @@ if (action === 'check') {
   print(files)
   const done = files.every((f) => f.state === (action === 'install' ? 'ok' : 'missing'))
   if (code !== 0 || !done) {
-    // No error from the script: it didn't run (the prompt declined) or Start-Process said why
+    // The script logged no error: either it didn't run (the prompt was declined), or
+    // Start-Process said why
     console.error(error || `${action} failed (exit code ${code}; declined the UAC prompt?)`)
     process.exit(1)
   }
