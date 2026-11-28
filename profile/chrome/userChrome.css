@@ -704,24 +704,52 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
 #confirmation-hint {
   margin-block-start: 4px !important;
 
-  /* Hints anchored to the menu button or a tab would cover the pinned tabs.
-     The anchor icon sits var(--toolbar-padding-inline) from the window edge.
-     FRAGILE: message ids from browser/confirmationHints.ftl; anchors chosen in
-     browser-addons.js (menu button) and tabbrowser.js (duplicate tabs). Hints anchored
-     elsewhere (bookmark star, account button) keep Firefox's position. */
+  /* Hints anchored to the menu button or a tab would cover the pinned tabs: moved 8px inside
+     the page's top-left corner, where Windows' 8px popup corner is concentric with the page's
+     16px one (16 − 8). The popup is placed from the anchor's box minus the toolbar button's 4px
+     padding: under the menu button, 12px down and the sidebar's width across (less that
+     padding, plus 8px) land 8px inside the page's corner (measured: 8, 8 from it; 8px less on
+     each side put it on the corner).
+     FRAGILE: the measured 4px; Windows' 8px corner (measured on screen); message ids from
+     browser/confirmationHints.ftl; anchors chosen in browser-addons.js (menu button),
+     tabbrowser.js (duplicate tabs) and ScreenshotsUtils.sys.mjs (the Screenshots toolbar
+     button, the menu button when that isn't in a toolbar, as here). Hints anchored elsewhere
+     (bookmark star, account button) keep Firefox's position. */
   &:is(
       [data-message-id='confirmation-hint-extensions-button-hidden'],
       [data-message-id='confirmation-hint-duplicate-tabs-closed'],
-      [data-message-id='confirmation-hint-pin-tab']
+      [data-message-id='confirmation-hint-pin-tab'],
+      [data-message-id='confirmation-hint-screenshot-copied']
     ) {
+    margin-block-start: 12px !important;
     margin-inline-start: calc(
-      var(--custom-sidebar-width) - var(--toolbar-padding-inline)
+      var(--custom-sidebar-width) - var(--toolbar-padding-inline) + 8px
     ) !important;
   }
 
-  /* 12px corners (Firefox: a pill, --panel-border-radius 24px), concentric with the page's
-     16px corner 4px away (see Page Corners below). Popups' shared variable, set on this one */
-  --panel-border-radius: var(--border-radius-medium) !important;
+  /* 36px high (Firefox: 34.5px, its 6px padding around a 20.5px line), its line centered:
+     the padding grows to fill it (a taller popup alone left its content 34.5px, the rest
+     without the Menu color). Not with a second line (the pin tab hint's description). Its
+     corners and border are the system's: it's one of the acrylic panels (Menus and Panels
+     below).
+     FRAGILE: the line's measured 20.5px and the content's 1px border.
+     Firefox: panelUI-shared.css (`#confirmation-hint { --panel-padding: var(--space-small)
+     var(--space-medium) }`), browser-confirmation-hint's `with-description` class */
+  &:not(.with-description) {
+    height: 36px !important;
+    --panel-padding: calc((36px - 2 * 1px - 20.5px) / 2) var(--space-medium) !important;
+  }
+}
+
+/* Tab Previews: Level with the Tab */
+/* Firefox opens the preview 3px below the hovered tab's top edge in vertical tabs; the tab's
+   background sits 2px inside that edge, so the preview stood 1px lower than the tab (measured:
+   35.5 and 36.5). Pinned tabs' previews open off the tab's bottom corner instead; they move up
+   1px too.
+   FRAGILE: Firefox's 3px offset (y: 3) and the tab's 2px inset.
+   Firefox: tabbrowser/tab-hover-preview.mjs (TabPanel's popupOptions) */
+#tab-preview-panel {
+  margin-top: -1px !important;
 }
 
 /* Split View Pages: 4px Gap, Right and Bottom Margins; Glow Instead of Shadow and Outline */
@@ -843,9 +871,7 @@ toolbar:not([customizing]) > #nav-bar-overflow-button {
    16px); Firefox rounds it 12px (--border-radius-medium). Everything Firefox rounds to match
    the page follows: the dimmed backdrop of tab dialogs (Firefox subtracts its 1px border,
    gone here), the sidebar panel's top corners, and both split view pages (all four corners;
-   the unfocused one is also clipped to its corners).
-   What sits 4px inside the page corner is rounded 16 − 4 = 12px, so the curves stay 4px apart
-   all the way round: the confirmation hint (see above) and the tab dialogs (below).
+   the unfocused one is also clipped to its corners). Tab dialogs keep their own 24px (below).
    Firefox: tabbrowser/content-area.css (--content-area-start-radius, .dialogOverlay,
    .split-view-panel > .browserContainer), sidebar.css (--sidebar-box-start-*-radius). */
 
@@ -1406,9 +1432,49 @@ panel[type="arrow"] {
 }
 
 /* Tab dialogs: 4px below the page's top edge, like the confirmation hint (Firefox pulls them
-   5px up, over the toolbar's edge), still centered; their 12px corners (--border-radius-medium)
-   are already concentric with the page's.
-   Firefox: tabbrowser/content-area.css (`.dialogOverlay > .dialogBox { margin-top: -5px }`). */
+   5px up, over the toolbar's edge), still centered. Their corners stay Firefox's 24px
+   (--dialog-border-radius), the radius of its buttons inside them, rather than 12px
+   concentric with the page's corner: they don't reach the corner anyway. No 0.5px outline: a
+   single device pixel of the text color at 24% over the dimmed page, which didn't show on a
+   dark scheme; the background and the shadow already set them apart.
+   Firefox: tabbrowser/content-area.css (`.dialogOverlay > .dialogBox { margin-top: -5px }`,
+   `.dialogBox { border-radius: var(--dialog-border-radius); outline: 0.5px solid
+   var(--dialog-border-color) }`). */
 :not(.content-prompt-dialog) > .dialogOverlay > .dialogBox:not(.spotlightBox) {
   margin-top: 4px !important;
+  outline: none !important;
+}
+
+/* Tab dialogs frosted: Firefox's background at 60% (as dark as the context menus' Menu color
+   over their acrylic, and the Screenshots buttons in userContent.css) over a 16px blur of the
+   dimmed page; at 80%, as the new tab's cards, the blur hardly showed. The dialog's document (in a frame inside the box) paints its own opaque
+   background over the box's; Firefox marks every document a tab dialog loads with `subdialog`
+   on its root, so that background goes for all of them. Also the pages' own prompts (alert(),
+   leave this page?), which Firefox places differently.
+   Firefox: tabbrowser/content-area.css (`.dialogBox { background-color:
+   var(--dialog-background-color) }`), SubDialog.sys.mjs (the subdialog attribute),
+   global-shared.css and the dialogs' own sheets (the root's -moz-dialog or canvas background) */
+.dialogOverlay > .dialogBox:not(.spotlightBox) {
+  background-color: color-mix(in srgb, var(--dialog-background-color) 60%, transparent) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+:root[subdialog] {
+  background-color: transparent !important;
+}
+
+/* The Screenshots panel at the page's top right (save visible / save full page) frosted the
+   same way: the popups' color at 60% over a 16px blur. Not a popup but an element over the
+   page, so no acrylic of its own; its background is set on its shadow host, which a user sheet
+   reaches as the element itself. Placed 8px inside the page's top right corner (Firefox: 8px
+   above the page's top edge, over the toolbar, and 10px from its right edge), from the empty
+   box Firefox puts at that corner.
+   Firefox: screenshots/screenshots-buttons.css (`:host { top: -8px; inset-inline-end: 10px;
+   background-color: var(--panel-background-color) }`), browser.xhtml
+   (#screenshotsPagePanelTemplate) */
+screenshots-buttons {
+  top: 8px !important;
+  inset-inline-end: 8px !important;
+  background-color: color-mix(in srgb, var(--panel-background-color) 60%, transparent) !important;
+  backdrop-filter: blur(16px) !important;
 }

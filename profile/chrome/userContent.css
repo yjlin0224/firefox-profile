@@ -1095,6 +1095,22 @@
 }
 
 
+/* ==== Screenshots ==== */
+
+/* The buttons by a selected region (cancel, copy, download) frosted: the page's color at 60%
+   (as dark as the context menus' Menu color over their acrylic) over a 16px blur; at 80%, as
+   the new tab's surfaces, the blur didn't show. The overlay is anonymous content Firefox
+   puts into the page, with a sheet of its own; a user sheet still reaches into it. Scoped to
+   the overlay's root, since a page can use the same id.
+   FRAGILE: the overlay's markup (ScreenshotsOverlayChild.sys.mjs).
+   Firefox: screenshots/overlay/overlay.css (`#buttons-container { background-color:
+   var(--background-color-canvas) }`) */
+#screenshots-component > #buttons-container {
+  background-color: color-mix(in srgb, var(--background-color-canvas) 60%, transparent) !important;
+  backdrop-filter: blur(16px) !important;
+}
+
+
 /* ==== View source ==== */
 
 /* The code font and its features, as in DevTools; the size stays Firefox's monospace size
