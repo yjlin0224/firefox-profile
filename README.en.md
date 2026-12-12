@@ -83,7 +83,7 @@ The wallpaper tasks work on the new tab's uploaded wallpapers:
 
 - It gives the Library and Page Info windows `windowsmica`, and gives tabs that show an about: page `transparent` unless `firefox-profile.transparent-about-pages` is `false`, so that the CSS rules that depend on those attributes apply.
 - It adds Page Info back to the page's context menu. Firefox removed it from there; Ctrl+I and the Tools menu still open it.
-- It adds View Page Source and Page Info to the tab context menu, for the tab that was right-clicked.
+- It adds Open Developer Tools, View Page Source and Page Info to the tab context menu, for the tab that was right-clicked.
 - It gives the private window's new tab the wallpaper uploaded for the normal new tab. It reads the file name from the new tab's preferences and follows them when they change.
 - It limits the automatic backups of Settings > Backup to one per `browser.backup.scheduled.minimum-time-between-backups-seconds` (one day by default). Otherwise Firefox makes a new backup 10 seconds after any data removal, such as clearing cookies or deleting history or bookmarks (see [Mozilla bug 2084241](https://bugzilla.mozilla.org/show_bug.cgi?id=2084241)).
 

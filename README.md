@@ -83,7 +83,7 @@ Firefox Developer Edition 的自訂設定：瀏覽器介面、Firefox 自己的�
 
 - 替歷史視窗和頁面資訊視窗加上 `windowsmica`，除非 `firefox-profile.transparent-about-pages` 為 `false`，也替顯示 about: 頁面的分頁加上 `transparent`，讓依賴這兩個屬性的 CSS 規則生效。
 - 把「頁面資訊」加回網頁的右鍵選單。Firefox 從那裡拿掉了它，Ctrl+I 和「工具」選單還能開啟。
-- 在分頁的右鍵選單加上「檢視原始碼」和「頁面資訊」，作用在按右鍵的那個分頁。
+- 在分頁的右鍵選單加上「開啟開發者工具」、「檢視原始碼」和「頁面資訊」，作用在按右鍵的那個分頁。
 - 讓隱私視窗的新分頁使用一般新分頁上傳的桌布。它從新分頁的偏好設定讀出檔名，偏好設定改變時也會跟著換。
 - 讓設定頁「備份」的自動備份，每隔 `browser.backup.scheduled.minimum-time-between-backups-seconds`（預設一天）最多做一次。否則 Firefox 在每次刪除資料，例如清除 cookie、刪除歷史紀錄或書籤後，都會在 10 秒後做一份新的備份（見 [Mozilla bug 2084241](https://bugzilla.mozilla.org/show_bug.cgi?id=2084241)）。
 
